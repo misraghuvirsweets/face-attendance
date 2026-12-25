@@ -141,6 +141,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 .camTop button{background:rgba(13,24,38,.7);padding:9px 13px;font-size:18px;margin-left:6px}
 .cam.full{position:fixed;inset:0;z-index:15;max-height:none;border-radius:0;aspect-ratio:auto;height:100%}
 .cam.full .camMsg b{font-size:34px}.cam.full .camMsg span{font-size:20px}
+@media (max-width:699px){.cam:not(.full){aspect-ratio:5/6}.cam:not(.full) .oval{top:35%;width:44%}}
 .fcGo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d1826}
 .pick{cursor:pointer}.pick:hover{background:#f6f8fb}
 </style>
@@ -180,7 +181,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
         <button class="full g" onclick="lgCreate()">Save password & login / सेव करके लॉग इन</button>
       </div>
       <button id="lgBack" class="full o hide" onclick="lgReset()">← Change number / नंबर बदलें</button>
-      <div id="loginErr" class="hide"></div>
+      <div id="loginErr" class="hide"></div><div class="muted" style="text-align:center;font-size:11px;margin-top:8px">Face Attendance v3</div>
     </div>
     <!-- emergency admin login: only when the page is opened with ?admin=1 -->
     <div class="card hide" id="idLogin" style="max-width:440px;margin:12px auto">
@@ -230,6 +231,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
           <div class="camMsg"><b id="fcT">Starting camera… / कैमरा खुल रहा है…</b><span id="fcS"></span></div>
           <div class="fcGo hide" id="fcGo"><button class="g huge" onclick="camStart()">📷 Start camera / कैमरा चालू करें</button></div>
         </div>
+        <div id="fcRegBtn" class="hide" style="padding:4px 6px 6px">
+          <button class="full g huge" id="fcSnap" onclick="regSnap()">📸 Take photo and register / फोटो लें और रजिस्टर करें</button>
+          <button class="full o" onclick="$('fcFile').click()">🖼 Use phone camera or gallery photo / फ़ोन कैमरा या गैलरी से फोटो</button>
+          <input type="file" id="fcFile" accept="image/*" class="hide" onchange="regFile(this)">
+        </div>
+        <div class="muted" id="fcDiag" style="text-align:right;font-size:11px;padding:2px 8px"></div>
       </div>
       <div class="card" id="fcRecent"><h3>Just now / अभी के पंच</h3><div id="fcQ" class="muted"></div><div id="fcList" class="list" style="max-height:60vh;overflow:auto"><span class="muted">No punches yet</span></div></div>
       <div class="card hide" id="fcPeople"><h3 id="fcCount">Registered faces</h3>
@@ -391,7 +398,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 
 <script>
 /* ====== CONFIG: paste the Web App URL of the NEW Apps Script here (ends with /exec) ====== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxZf0ud0M8z7kQbvSSqnF6yBLG2zX209S6M_x-TpCqzAUmOQ_-dJ_ll9geCWr-jPzC_/exec';
+const API_URL = 'PASTE_YOUR_NEW_EXEC_URL_HERE';
 /* ========================================================================== */
 const USE_FETCH = /^https:\/\/script\.google\.com\//.test(API_URL);
 let T = null, B = null, calYM = null, calEmp = null, WK = [], EMPS = [];
@@ -875,7 +882,9 @@ function fixMissing(d) { tab('req'); $('rType').value = 'Missed Punch'; reqForm(
  *  FACE CAMERA (manager / admin only)
  *  The face is read inside this browser. Only 128 numbers go to the server, never a photo.
  * ===================================================================== */
+const APP_VER = 'v3';   // shown on the login page and under the camera
 const FA = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+const WASM = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/dist/';
 let FC = { run: 0, mode: 'att', stream: null, data: null, dataAt: 0, lib: null, tr: null, hold: 0, cool: {}, reg: null, ptab: 'no', facing: 'user', wake: null, sound: null };
 try { FC.facing = localStorage.getItem('face_att_facing') || 'user'; } catch (e) {}
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -892,7 +901,7 @@ function beep(good) {
 /* ---------- open / close ---------- */
 async function faceOpen() {
   if (!isMgr()) return;
-  renderQ();
+  renderQ(); diag();
   await camStart();
 }
 async function faceLoad(force) {   // people + saved face numbers, refreshed every 10 minutes
@@ -905,13 +914,33 @@ async function faceLoad(force) {   // people + saved face numbers, refreshed eve
   $('fcEmpList').innerHTML = FC.data.people.map(p => `<option value="${esc(p.id)} · ${esc(p.name)}">`).join('');
   regList();
 }
-function faceLib() {   // face program + 3 models (about 13 MB, only the first time; then kept on the phone)
+/* drawn test face + its correct answer: proves that this phone calculates correctly */
+function testFace(){const f=document.createElement('canvas');f.width=f.height=150;const g=f.getContext('2d'),im=g.createImageData(150,150);for(let y=0,i=0;y<150;y++)for(let x=0;x<150;x++,i+=4){const e=(a,b,r)=>((x-a)**2+(y-b)**2<r*r),v=e(50,60,9)||e(100,60,9)?30:e(75,110,14)?90:((x-75)/60)**2+((y-75)/72)**2<1?190:70;im.data[i]=v;im.data[i+1]=v*.8;im.data[i+2]=v*.7;im.data[i+3]=255}g.putImageData(im,0,0);return f}
+const TEST_D = [-36,111,46,-19,-46,-16,-86,-12,80,-48,236,-18,-273,-9,-30,137,-144,-55,-197,-96,15,13,-11,-18,-122,-245,-64,-109,86,-156,8,20,-126,-29,14,14,-22,-59,159,-6,-158,-33,5,272,207,46,48,-85,4,-285,16,126,60,131,66,-158,43,96,-152,23,54,-100,-70,-107,220,48,-114,-144,168,-145,-27,117,-77,-164,-259,59,393,192,-142,52,-85,-76,18,17,-80,-4,-26,97,191,-97,44,147,-30,-40,-7,14,-80,17,-60,2,100,-125,53,70,-146,147,-7,-62,41,0,-72,-25,258,-252,207,240,71,79,65,127,-28,-12,-185,-59,27,-53,-3,-6];
+function limit(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('too slow / no answer')), ms))]); }
+function diag() { $('fcDiag').textContent = APP_VER + (FC.eng ? ' · ' + FC.eng : '') + (FC.ms ? ' · ' + FC.ms + ' ms' : ''); }
+const DET = () => new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: .45 });
+function faceLib() {   // face program + 3 models (about 8 MB, only the first time; then kept on the phone)
   if (FC.lib) return FC.lib;
   FC.lib = (async () => {
     if (!window.faceapi) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = FA + 'dist/face-api.js'; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('Could not load the face program. Check internet. / इंटरनेट जाँचें')); }; document.head.appendChild(s); });
-    try { await faceapi.tf.setBackend('webgl'); } catch (e) {}
-    await faceapi.tf.ready();
-    await Promise.all(['ssdMobilenetv1', 'faceLandmark68Net', 'faceRecognitionNet'].map(n => faceapi.nets[n].loadFromUri(FA + 'model/')));
+    // Two ways to calculate: "wasm" (processor, works on every phone) and "webgl" (graphics chip). Each is tested first; the first one with a correct answer is used.
+    faceapi.tf.setWasmPaths(WASM);
+    let why = '';
+    for (const eng of ['wasm', 'webgl']) {
+      try {
+        await limit((async () => {
+          if (!await faceapi.tf.setBackend(eng)) throw new Error(eng + ' not available');
+          await faceapi.tf.ready();
+          await Promise.all(['tinyFaceDetector', 'faceLandmark68Net', 'faceRecognitionNet'].map(n => faceapi.nets[n].loadFromUri(FA + 'model/')));
+          const f = testFace(), d = await faceapi.computeFaceDescriptor(f);
+          if (!(sDist(Array.from(d, x => x * 1000), TEST_D) < .15)) throw new Error(eng + ' gives wrong results');
+          await faceapi.detectAllFaces(f, DET()); await faceapi.nets.faceLandmark68Net.detectLandmarks(f);
+        })(), 90000);
+        FC.eng = eng; diag(); return;
+      } catch (e) { why = e.message; }
+    }
+    throw new Error('Face program could not start: ' + why + '. Check internet and use the latest Chrome.');
   })();
   FC.lib.catch(() => { FC.lib = null; });
   return FC.lib;
@@ -953,28 +982,35 @@ document.addEventListener('visibilitychange', async () => { if (!document.hidden
 function fcMode(m) {
   FC.mode = m; FC.tr = null; FC.reg = null; FC.hold = 0;
   ['att', 'reg'].forEach(x => $('fc-' + x).classList.toggle('o', x !== m));
-  $('fcSiteRow').classList.toggle('hide', m !== 'att' || !!(FC.data && FC.data.settings.needSite)); $('fcRegRow').classList.toggle('hide', m !== 'reg');
+  $('fcSiteRow').classList.toggle('hide', m !== 'att' || !!(FC.data && FC.data.settings.needSite)); ['fcRegRow', 'fcRegBtn'].forEach(x => $(x).classList.toggle('hide', m !== 'reg'));
   $('fcRecent').classList.toggle('hide', m !== 'att'); $('fcPeople').classList.toggle('hide', m !== 'reg');
 }
 
 /* ---------- read one frame ---------- */
 let FCV = null;
 async function readFace() {
-  const v = $('fcVideo'); if (!v.videoWidth) return { n: 0 };
+  const t0 = performance.now(), v = $('fcVideo'); if (!v.videoWidth) return { n: 0 };
   FCV = FCV || document.createElement('canvas');
   const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)); FCV.width = Math.round(v.videoWidth * k); FCV.height = Math.round(v.videoHeight * k);
-  const cx = FCV.getContext('2d', { willReadFrequently: true }); cx.drawImage(v, 0, 0, FCV.width, FCV.height);   // freeze the frame
-  const l = await faceapi.detectAllFaces(FCV, new faceapi.SsdMobilenetv1Options({ minConfidence: .6, maxResults: 4 })).withFaceLandmarks();
+  FCV.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, FCV.width, FCV.height);   // freeze the frame
+  const f = await faceIn(FCV, DET());
+  if (f.d) { FC.ms = Math.round(performance.now() - t0); if (Date.now() - (FC.dAt || 0) > 2000) { FC.dAt = Date.now(); diag(); } }
+  return f;
+}
+async function faceIn(FCV, opt) {   // FCV = canvas with one picture
+  const cx = FCV.getContext('2d', { willReadFrequently: true });
+  const l = await faceapi.detectAllFaces(FCV, opt).withFaceLandmarks();
   if (!l.length) return { n: 0 };
   l.sort((a, b) => b.detection.box.area - a.detection.box.area);
   const f = l[0], b = f.detection.box;
   if (l[1] && l[1].detection.box.area > b.area * .55) return { n: 2 };
-  if (b.width < Math.min(FCV.width, FCV.height) * .2) return { n: 1, far: true };
+  if (b.width < Math.min(FCV.width, FCV.height) * .15) return { n: 1, far: true };
   // head turn: where the nose is between the two sides of the face. A flat photo hardly changes this, a real head does.
   const p = f.landmarks.positions, yaw = (p[30].x - (p[0].x + p[16].x) / 2) / Math.hypot(p[16].x - p[0].x, p[16].y - p[0].y);
   const x0 = Math.max(0, b.x | 0), y0 = Math.max(0, b.y | 0), px = cx.getImageData(x0, y0, Math.max(1, Math.min(b.width, FCV.width - x0) | 0), Math.max(1, Math.min(b.height, FCV.height - y0) | 0)).data;
   let lum = 0, c = 0; for (let i = 0; i < px.length; i += 64) { lum += px[i] * .3 + px[i + 1] * .59 + px[i + 2] * .11; c++; }
   const crop = (await faceapi.extractFaces(FCV, [f.alignedRect]))[0], d = await faceapi.computeFaceDescriptor(crop);
+  if (!d.every(isFinite) || !isFinite(yaw)) throw new Error('wrong numbers');
   return { n: 1, yaw: yaw, lum: lum / c, d: Array.from(d, x => x * 1000) };
 }
 function sDist(a, b) { let t = 0; for (let i = 0; i < 128; i++) { const x = a[i] - b[i]; t += x * x; } return Math.sqrt(t) / 1000; }
@@ -988,12 +1024,12 @@ async function camLoop(run) {
   while (run === FC.run) {
     if (document.hidden || Date.now() < FC.hold) { await wait(150); continue; }
     try {
-      const f = await readFace(); if (run !== FC.run) return;
+      const f = await limit(readFace(), 30000); if (run !== FC.run) return;
       if (Date.now() >= FC.hold) { if (FC.mode === 'att') attFrame(f); else await regFrame(f); }
       if (FC.mode === 'att' && Date.now() - FC.dataAt > 600000) { FC.dataAt = Date.now() - 540000; faceLoad(true).catch(() => {}); }
       errs = 0;
     } catch (e) { if (++errs > 5) { if (run === FC.run) camFail('Face program stopped: ' + e.message); return; } await wait(300); }
-    await wait(30);
+    await wait(40);
   }
 }
 
@@ -1007,19 +1043,20 @@ function attFrame(f) {
   if (f.far) return camSay('see', 'Come closer / पास आएँ');
   const m = matchFace(f.d), turned = Math.abs(f.yaw) > .13, same = FC.tr && m.p && FC.tr.p.id === m.p.id;
   const good = m.p && m.dist <= S.max && m.second - m.dist >= S.margin;
-  if (!good && !(same && turned && m.dist <= S.max + .1)) {
-    if (FC.tr && FC.tr.p) FC.tr = null;
+  if (!good && !(same && turned && m.dist <= S.max + .2)) {
+    if (FC.tr && ++FC.tr.miss < 3) return;   // one or two unclear pictures while turning are normal
+    FC.tr = null;
     FC.unk = (now - (FC.unkAt || 0) < 2500 ? FC.unk || 0 : 0) + 1; FC.unkAt = now;
     if (FC.unk >= 6) { FC.unk = 0; beep(false); FC.hold = now + 1800; return camSay('bad', 'Face not recognised / चेहरा पहचाना नहीं गया', 'Not registered, or the light is poor / रजिस्टर नहीं है या रोशनी कम है'); }
     return camSay('see', 'Checking… / जाँच रहे हैं…', f.lum < 55 ? 'Too dark, come into the light / रोशनी में आएँ' : '');
   }
   FC.unk = 0;
-  if (!same) FC.tr = { p: m.p, n: 0, sum: new Array(128).fill(0), lo: f.yaw, hi: f.yaw };
-  const t = FC.tr; t.at = now; t.lo = Math.min(t.lo, f.yaw); t.hi = Math.max(t.hi, f.yaw);
+  if (!same) FC.tr = { p: m.p, n: 0, sum: new Array(128).fill(0), lo: f.yaw, hi: f.yaw, miss: 0 };
+  const t = FC.tr; t.at = now; t.miss = 0; t.lo = Math.min(t.lo, f.yaw); t.hi = Math.max(t.hi, f.yaw);
   if (good) { t.n++; for (let i = 0; i < 128; i++) t.sum[i] += f.d[i]; }
   const last = FC.cool[t.p.id];
-  if (last && now - last.t < S.gapMin * 60000) { if (t.n < 2) return; FC.hold = now + 1500; FC.tr = null; return camSay('inf', t.p.name, 'Already punched at ' + last.hm + ' / पंच हो चुका है'); }
-  if (t.n < 3) return camSay('see', 'Checking… / जाँच रहे हैं…');
+  if (last && now - last.t < S.gapMin * 60000) { FC.hold = now + 1500; FC.tr = null; return camSay('inf', t.p.name, 'Already punched at ' + last.hm + ' / पंच हो चुका है'); }
+  if (t.n < 2) return camSay('see', 'Checking… / जाँच रहे हैं…');
   if (S.turn && t.hi - t.lo < .13) return camSay('see', t.p.name, 'Turn your head a little left or right / सिर थोड़ा घुमाएँ');
   const hm2 = new Date(now).toTimeString().slice(0, 5);
   FC.cool[t.p.id] = { t: now, hm: hm2 }; FC.tr = null; FC.hold = now + 2200;
@@ -1064,42 +1101,92 @@ function getPos() {   // only if FaceNeedSite = YES in the Settings tab
 }
 
 /* ---------- register a face ---------- */
-const REG = [['c', 'Look straight / सीधे देखें'], ['c', 'Look straight / सीधे देखें'], ['c', 'Good, stay like this / ऐसे ही रहें'], ['t', 'Turn your head a little to one side / सिर थोड़ा एक तरफ़ घुमाएँ'], ['o', 'Now a little to the other side / अब दूसरी तरफ़']];
-function regStart() {
-  if (!FC.data) return toast('Wait, the camera is still starting');
-  const v = $('fcEmp').value.trim(); if (!v) return toast('Pick the employee first');
+const REG_N = 5;   // pictures per person, taken by themselves in 1-3 seconds. The button makes the app less strict.
+function regWho() {   // the employee typed / picked in the box
+  if (!FC.data) { toast('Wait, the app is still loading / थोड़ा रुकें'); return null; }
+  const v = $('fcEmp').value.trim(); if (!v) { toast('First pick the employee name / पहले कर्मचारी का नाम चुनें', 5000); $('fcEmp').focus(); return null; }
   const id = v.split(' · ')[0].trim().toUpperCase(), byName = FC.data.people.filter(x => x.name.trim().toLowerCase() === v.toLowerCase());
   const p = FC.data.people.find(x => x.id === id) || (byName.length === 1 ? byName[0] : null);
-  if (!p) return toast('Employee not found. Pick from the list.');
+  if (!p) { toast('Employee not found. Pick from the list.'); return null; }
   let rep = false;
-  if (p.s.length) { if (!FC.data.admin) return toast('Already registered. Only the admin can change a face.', 5000); if (!confirm(p.name + ' already has a face. Replace it with a new one?')) return; rep = true; }
-  regBegin(p, rep); if (!FC.stream) camStart().then(() => regBegin(p, rep)); $('cam').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (p.s.length) { if (!FC.data.admin) { toast('Already registered. Only the admin can change a face.', 5000); return null; } if (!confirm(p.name + ' already has a face. Replace it with a new one?')) return null; rep = true; }
+  return { p: p, rep: rep };
 }
-function regBegin(p, rep) { FC.hold = 0; FC.reg = { p: p, rep: !!rep, got: [], yaw: [], at: 0 }; }
-async function regFrame(f) {
+/** ONE photo is enough: button under the camera, or a photo from the phone's own camera / gallery */
+async function regOne(cv, w) {
+  FC.reg = null; FC.hold = Date.now() + 60000; camSay('see', w.p.name, 'Reading the photo… / फोटो पढ़ रहे हैं…');
+  const end = (cls, t, sub, ms) => { FC.hold = Date.now() + ms; if (cls === 'bad') { beep(false); toast('❌ ' + sub, 6000); } camSay(cls, t, sub); return cls === 'ok'; };
+  try {
+    await wait(30);
+    let f = null, opt = null;
+    for (const [size, th] of [[320, .4], [512, .3], [224, .2], [608, .2]]) { opt = new faceapi.TinyFaceDetectorOptions({ inputSize: size, scoreThreshold: th }); f = await limit(faceIn(cv, opt), 30000); if (f.d || f.n > 1) break; }
+    if (f.n > 1) return end('bad', w.p.name, 'Only one person in the photo / फोटो में सिर्फ़ एक व्यक्ति हो', 3000);
+    if (!f.d) return end('bad', w.p.name, f.far ? 'Come closer and take the photo again / पास आकर फिर फोटो लें' : 'No face found. Come closer, more light, try again / चेहरा नहीं मिला, पास आएँ और रोशनी में फिर लें', 3000);
+    const got = [f.d.map(Math.round)];
+    for (const k of [[-1, 1], [1, .85], [-1, .92]]) {   // same photo mirrored / slightly smaller = more samples
+      const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d', { willReadFrequently: true });
+      g.fillStyle = '#888'; g.fillRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height / 2); g.scale(k[0] * k[1], k[1]); g.drawImage(cv, -c.width / 2, -c.height / 2);
+      const x = await faceIn(c, opt); if (x.d && sDist(x.d, f.d) < .4) got.push(x.d.map(Math.round));
+    }
+    while (got.length < 3) got.push(got[0]);
+    return regDone(w.p, got, w.rep);
+  } catch (e) { return end('bad', w.p.name, 'Could not read the photo: ' + e.message, 3000); }
+}
+async function regSnap() {
+  const w = FC.reg ? { p: FC.reg.p, rep: FC.reg.rep } : regWho(); if (!w) return;
+  if (!FC.stream || !FC.lib) { await camStart(); if (!FC.stream) return; }
+  const v = $('fcVideo'); if (!v.videoWidth) return toast('Camera is not ready yet, try again / फिर से दबाएँ');
+  const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(v, 0, 0, c.width, c.height); regOne(c, w);
+}
+async function regFile(inp) {
+  const file = inp.files[0]; if (!file) return; const w = FC.reg ? { p: FC.reg.p, rep: FC.reg.rep } : regWho(); inp.value = ''; if (!w) return;
+  try {
+    busy(true, 'Reading the photo… / फोटो पढ़ रहे हैं…'); await faceLib();
+    const u = URL.createObjectURL(file), im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('This file is not a photo')); i.src = u; });
+    const k = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); await regOne(c, w);
+  } catch (e) { toast(e.message, 7000); } finally { busy(false); }
+}
+function regStart() {
+  const w = regWho(); if (!w) return; const p = w.p, rep = w.rep;
+  regBegin(p, rep); if (!FC.stream) camStart().then(() => { if (FC.stream) regBegin(p, rep); }); $('cam').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function regBegin(p, rep) { FC.hold = 0; FC.reg = { p: p, rep: !!rep, got: [], at: 0, t0: Date.now(), miss: 0 }; camSay('see', p.name, 'Look at the camera / कैमरे में देखें'); }
+function regFrame(f) {
   const r = FC.reg, now = Date.now();
   if (!r) return camSay('', 'Pick an employee and tap Start / कर्मचारी चुनकर शुरू करें');
-  const i = r.got.length, step = REG[i], head = r.p.name + ' · ' + (i + 1) + '/' + REG.length;
-  if (!f.n) return camSay('', head, 'Look at the camera / कैमरे में देखें');
+  const n = r.got.length, head = r.p.name + ' · ' + n + '/' + REG_N;
+  if (!f.n) return camSay('', head, 'Face not visible, look at the camera / चेहरा नहीं दिख रहा, कैमरे में देखें');
   if (f.n > 1) return camSay('bad', head, 'Only one person in front of the camera / सिर्फ़ एक व्यक्ति');
   if (f.far) return camSay('see', head, 'Come closer / पास आएँ');
-  if (f.lum < 55) return camSay('bad', head, 'Too dark, come into the light / रोशनी में आएँ');
-  camSay('see', head, step[1]);
-  if (now - r.at < 450) return;
-  const base = i >= 3 ? (r.yaw[0] + r.yaw[1] + r.yaw[2]) / 3 : 0, dy = f.yaw - base;
-  if (step[0] === 'c' && Math.abs(f.yaw) > .12) return;
-  const easy = now - r.at > 12000;   // stuck on a turn step for 12 seconds → accept a normal picture
-  if (step[0] === 't' && !easy && (Math.abs(dy) < .07 || Math.abs(dy) > .32)) return;
-  if (step[0] === 'o' && !easy && (Math.abs(dy) < .07 || Math.abs(dy) > .32 || dy * (r.yaw[3] - base) > 0)) return;
-  if (i && sDist(r.got[0], f.d) > (i >= 3 ? .6 : .55)) { r.miss = (r.miss || 0) + 1; if (r.miss > 8) { beep(false); regBegin(r.p, r.rep); FC.hold = now + 1800; camSay('bad', r.p.name, 'Face changed or not clear. Starting again / फिर से शुरू'); } return; }
-  r.got.push(f.d.map(Math.round)); r.yaw.push(f.yaw); r.at = now; r.miss = 0; beep(true);
-  if (r.got.length < REG.length) return;
-  FC.reg = null; camSay('inf', 'Saving… / सेव हो रहा है…', r.p.name);
-  try {
-    const x = await call('faceSave', T, r.p.id, r.got, r.rep);
-    r.p.s = r.got; r.p.at = x.at; $('fcEmp').value = ''; regList(); camSay('ok', '✓ ' + r.p.name, 'Face saved / चेहरा सेव हुआ'); toast('✓ ' + x.msg);
-  } catch (e) { beep(false); camSay('bad', r.p.name, e.message); toast(e.message, 8000); }
-  FC.hold = Date.now() + 3000;
+  {
+    if (f.lum < 45) return camSay('bad', head, 'Too dark. Come into the light or tap the green button / रोशनी में आएँ या हरा बटन दबाएँ');
+    if (Math.abs(f.yaw) > .3) return camSay('see', head, 'Face the camera / चेहरा सामने रखें');
+  }
+  if (now - r.at < 120) return;
+  if (n && sDist(r.got[0], f.d) > .6) {   // not the same face as the first picture
+    if (++r.miss >= 3) { r.got = []; r.miss = 0; r.t0 = now; }
+    return camSay('see', head, 'Keep still / हिलें नहीं');
+  }
+  r.got.push(f.d.map(Math.round)); r.at = now; r.miss = 0;
+  camSay('see', r.p.name + ' · ' + r.got.length + '/' + REG_N, 'Good, move the head a little / अच्छा, सिर थोड़ा हिलाएँ');
+  if (r.got.length < REG_N && !(r.got.length >= 3 && now - r.t0 > 5000)) return;
+  // done: check at once on this phone, then save in the background so the next person can start
+  regDone(r.p, r.got, r.rep);
+}
+function regDone(p, got, rep) {
+  FC.reg = null; const now = Date.now();
+  const max = FC.data.settings.max, dup = FC.data.people.find(x => x !== p && x.s.length && got.some(d => { const l = x.s.map(s => sDist(s, d)).sort((a, b) => a - b); return (l.length > 1 ? (l[0] + l[1]) / 2 : l[0]) <= max; }));
+  if (dup) { beep(false); FC.hold = now + 3500; toast('❌ This face is already registered as ' + dup.name, 7000); camSay('bad', p.name + ': not saved', 'This face is already registered as ' + dup.name); return false; }
+  beep(true); FC.hold = now + 1500; camSay('ok', '✓ ' + p.name, 'Photo done, saving… / फोटो हो गया, सेव हो रहा है…');
+  $('fcEmp').value = ''; regSave(p, got, rep); return true;
+}
+async function regSave(p, got, rep) {
+  const old = p.s, oldAt = p.at; p.s = got; p.st = 'save'; regList();
+  try { const x = await call('faceSave', T, p.id, got, rep); p.at = x.at; p.st = ''; toast('✓ ' + x.msg); }
+  catch (e) { p.s = old; p.at = oldAt; p.st = e.message; beep(false); toast('❌ ' + p.name + ': ' + e.message, 9000); }
+  regList();
 }
 function regTab(t) { FC.ptab = t; ['no', 'yes'].forEach(x => $('fcp-' + x).classList.toggle('o', x !== t)); regList(); }
 function regList() {
@@ -1107,7 +1194,7 @@ function regList() {
   const P = FC.data.people, yes = P.filter(p => p.s.length), q = $('fcFind').value.toLowerCase();
   $('fcCount').textContent = 'Registered faces: ' + yes.length + ' of ' + P.length;
   $('fcPList').innerHTML = (FC.ptab === 'yes' ? yes : P.filter(p => !p.s.length)).filter(p => !q || (p.id + ' ' + p.name + ' ' + p.dept).toLowerCase().includes(q))
-    .map(p => `<div class="it" style="display:flex;align-items:center;gap:8px"><div class="pick" style="flex:1" data-id="${esc(p.id)}" onclick="regPick(this.dataset.id)"><b>${esc(p.name)}</b><div class="muted">${esc(p.id)} · ${esc(p.dept)}${p.at ? ' · ' + esc(p.at.slice(0, 10)) : ''}</div></div>${p.s.length ? (FC.data.admin ? `<button class="o" style="padding:6px 10px" data-id="${esc(p.id)}" onclick="regDel(this.dataset.id)">🗑</button>` : '') : `<button class="g" style="padding:8px 12px" data-id="${esc(p.id)}" onclick="regPick(this.dataset.id)">Start</button>`}</div>`).join('') || '<span class="muted">No one here</span>';
+    .map(p => `<div class="it" style="display:flex;align-items:center;gap:8px"><div class="pick" style="flex:1" data-id="${esc(p.id)}" onclick="regPick(this.dataset.id)"><b>${esc(p.name)}</b><div class="muted">${esc(p.id)} · ${esc(p.dept)}${p.at ? ' · ' + esc(p.at.slice(0, 10)) : ''}${p.st === 'save' ? ' · ⏳ saving…' : p.st ? '<br><span style="color:#c62828">Not saved: ' + esc(p.st) + '</span>' : ''}</div></div>${p.s.length ? (FC.data.admin ? `<button class="o" style="padding:6px 10px" data-id="${esc(p.id)}" onclick="regDel(this.dataset.id)">🗑</button>` : '') : `<button class="g" style="padding:8px 12px" data-id="${esc(p.id)}" onclick="regPick(this.dataset.id)">Start</button>`}</div>`).join('') || '<span class="muted">No one here</span>';
 }
 function regPick(id) { const p = FC.data.people.find(x => x.id === id); $('fcEmp').value = p.id + ' · ' + p.name; regStart(); }
 async function regDel(id) {
