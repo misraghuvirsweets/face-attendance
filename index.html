@@ -143,13 +143,23 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 .cam.full .camMsg b{font-size:34px}.cam.full .camMsg span{font-size:20px}
 @media (max-width:699px){.cam:not(.full){aspect-ratio:5/6}.cam:not(.full) .oval{top:35%;width:44%}}
 .lvc{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}.kpi .lvc{color:#1b2430;font-size:21px;line-height:1.45}
-.fcGo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d1826}
+.fcGo{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:0 10px 60px;align-items:center;justify-content:center;background:#0d1826}
 .pick{cursor:pointer}.pick:hover{background:#f6f8fb}
 </style>
 </head>
 <body>
 <div id="loader" class="loader hide"><div id="loaderTxt">Please wait… / कृपया रुकें…</div></div>
 
+<!-- SERVER LINK -->
+<div id="srv" class="hide" style="position:fixed;inset:0;z-index:25;background:rgba(13,24,38,.6);overflow:auto;padding:16px">
+  <div class="card" style="max-width:480px;margin:6vh auto">
+    <div class="row" style="align-items:center"><h3 style="margin:0">🔧 Server</h3><button class="o" style="flex:0" onclick="$('srv').classList.add('hide');if(!B)location.reload()">✕</button></div>
+    <p class="muted">Web App link from Apps Script → Deploy → Manage deployments (ends with /exec)</p>
+    <input id="srvUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+    <button class="full g" onclick="srvCheck()">Check and save / जाँचें और सेव करें</button>
+    <div id="srvOut" style="margin-top:12px;line-height:1.55"></div>
+  </div>
+</div>
 <!-- LOGIN -->
 <div id="loginV">
   <header><div><b>Face Attendance</b><small>चेहरे से हाज़िरी</small></div><button class="langBtn" onclick="toggleLang()">🌐 <span class="langTxt"></span></button></header>
@@ -182,7 +192,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
         <button class="full g" onclick="lgCreate()">Save password & login / सेव करके लॉग इन</button>
       </div>
       <button id="lgBack" class="full o hide" onclick="lgReset()">← Change number / नंबर बदलें</button>
-      <div id="loginErr" class="hide"></div><div class="muted" style="text-align:center;font-size:11px;margin-top:8px">Face Attendance v4</div>
+      <div id="loginErr" class="hide"></div><div class="muted" style="text-align:center;font-size:11px;margin-top:8px">Face Attendance v5 · <a href="#" onclick="srvOpen();return false">🔧 Server</a></div>
     </div>
     <!-- emergency admin login: only when the page is opened with ?admin=1 -->
     <div class="card hide" id="idLogin" style="max-width:440px;margin:12px auto">
@@ -198,6 +208,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 <div id="appV" class="hide">
   <header><div><b id="hName"></b><small id="hSub"></small></div><button class="langBtn" onclick="toggleLang()">🌐 <span class="langTxt"></span></button></header>
   <main>
+    <div class="card hide" id="verBox" style="border-left:5px solid #f57c00;margin-bottom:12px"><b>⚠ The server runs old code.</b> <span class="muted">Paste the new Code.gs in Apps Script, then Deploy → Manage deployments → ✏️ → New version.</span></div>
     <!-- DASHBOARD -->
     <section id="t-home" class="hide">
       <div class="card dash-head"><div class="row" style="align-items:center"><h3 id="dTitle" style="margin:0"></h3><input type="month" id="dMonth" style="max-width:170px;margin:0" onchange="loadDash()"><button class="o" style="flex:0;padding:9px 12px" onclick="try{localStorage.removeItem('face_att_dash')}catch(e){};loadDash()">↻</button></div><div class="muted" id="dUpd" style="margin-top:4px"></div></div>
@@ -230,7 +241,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
           <div class="oval"></div>
           <div class="camTop"><span id="clock">--:--</span><span><button onclick="camFlip()" title="Front / back camera">🔄</button><button onclick="camFull()" title="Full screen">⛶</button></span></div>
           <div class="camMsg"><b id="fcT">Starting camera… / कैमरा खुल रहा है…</b><span id="fcS"></span></div>
-          <div class="fcGo hide" id="fcGo"><button class="g huge" onclick="camStart()">📷 Start camera / कैमरा चालू करें</button></div>
+          <div class="fcGo hide" id="fcGo"><button class="g huge" onclick="camStart()">📷 Start camera / कैमरा चालू करें</button><button class="o" onclick="srvOpen()">🔧 Check server</button></div>
         </div>
         <div id="fcRegBtn" class="hide" style="padding:4px 6px 6px">
           <button class="full g huge" id="fcSnap" onclick="regSnap()">📸 Take photo and register / फोटो लें और रजिस्टर करें</button>
@@ -382,6 +393,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
     <!-- ME -->
     <section id="t-me" class="hide">
       <div class="card" id="meCard"></div>
+      <div class="card"><button class="full o" onclick="srvOpen()">🔧 Check server</button></div>
       <div class="card"><button class="full g installBtn" onclick="installApp()">📲 Install app on this phone</button></div>
       <div class="card" id="pinCard"><h3>Change password / पासवर्ड बदलें</h3><input id="op" type="password" autocomplete="current-password" placeholder="Old password / पुराना"><input id="np" type="password" autocomplete="new-password" placeholder="New password (min 4) / नया"><button class="full" onclick="chgPin()">Change password</button></div>
       <div class="card"><button class="full r" onclick="logout()">Log out this phone</button><p class="muted">You stay logged in until you tap this. / जब तक आप यह नहीं दबाते, लॉग-इन रहेंगे।</p></div>
@@ -399,9 +411,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 
 <script>
 /* ====== CONFIG: paste the Web App URL of the NEW Apps Script here (ends with /exec) ====== */
-const API_URL = 'https://script.google.com/macros/library/d/1b4tufF_tykyZ_wFSjMgsjgzFWNbz_WiA4_G9ayKwBmA6wSIQlHcNfrrZ/2';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxZf0ud0M8z7kQbvSSqnF6yBLG2zX209S6M_x-TpCqzAUmOQ_-dJ_ll9geCWr-jPzC_/exec';
 /* ========================================================================== */
-const USE_FETCH = /^https:\/\/script\.google\.com\//.test(API_URL);
+/** any form of the link is accepted (also .../a/macros/yourcompany/... and .../dev) and changed to the public form */
+function normUrl(u) { const m = String(u || '').match(/\/s\/([\w-]{20,})/) || String(u || '').trim().match(/^(AKfy[\w-]{20,})$/); return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : ''; }
+/** link typed in the app (this phone only) wins, until a new link is put in this file */
+function apiUrl() { const f = normUrl(API_URL); try { const o = JSON.parse(localStorage.getItem('face_att_server') || 'null'); if (o && o.u && o.f === f) return o.u; } catch (e) {} return f; }
 let T = null, B = null, calYM = null, calEmp = null, WK = [], EMPS = [];
 try { T = localStorage.getItem('face_att_token'); } catch (e) {}
 function cleanUrl() { try { if (location.search) history.replaceState(null, '', location.pathname); } catch (e) {} }
@@ -464,12 +479,42 @@ function call(fn, ...args) {
     if (m.indexOf('SESSION_EXPIRED') >= 0) showLogin('Please log in again with your mobile number. / मोबाइल नंबर से फिर लॉग इन करें');
     return new Error(m.replace(/^Error:\s*/, '').replace('SESSION_EXPIRED', 'Logged out'));
   };
-  if (USE_FETCH) {
-    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
-      .then(r => r.json()).catch(() => { throw new Error('No internet / server not reachable. Try again.'); })
-      .then(j => { if (!j.ok) throw fail(j.error); return j.data; });
+  return send(fn, args).then(j => { if (!j.ok) throw fail(j.error || 'Server error'); return j.data; });
+}
+const NO_REPEAT = ['submitRequest', 'actRequest', 'adminPunch', 'adminDeletePunch', 'setFirstPassword', 'changePassword', 'resetPassword', 'importEmployees', 'payrollExcel', 'faceSave', 'faceDelete', 'saveEmployee'];
+async function send(fn, args) {   // Google sometimes fails for a moment: reading (and face punches, which have their own number) is tried 3 times
+  const url = apiUrl(); if (!url) throw netErr('The server link is not set. Tap 🔧 Server and paste the /exec link. / सर्वर लिंक सेट नहीं है');
+  let page = '';
+  for (let i = 0; i < (NO_REPEAT.includes(fn) ? 1 : 3); i++) {
+    if (i) await new Promise(r => setTimeout(r, i * 1200));
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) }), t = await r.text();
+      try { const j = JSON.parse(t); if (j && 'ok' in j) return j; } catch (e) {}
+      page = t.replace(/<style[^]*?<\/style>|<script[^]*?<\/script>|<[^>]+>/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'HTTP ' + r.status;
+    } catch (e) { if (navigator.onLine === false) break; }
   }
-  return Promise.reject(new Error('API_URL is not set in index.html.'));
+  if (page) throw netErr('Google server error: ' + page);
+  if (navigator.onLine !== false) { try { await fetch(url + '?ping=1', { mode: 'no-cors', cache: 'no-store' }); throw netErr('Internet is OK, but the Google server link does not answer. Tap 🔧 Check server. / इंटरनेट ठीक है, सर्वर लिंक में दिक्कत है'); } catch (e) { if (e.net) throw e; } }
+  throw netErr('No internet on this device. / इंटरनेट नहीं है');
+}
+function netErr(m) { const e = new Error(m); e.net = true; return e; }
+
+/* ---------- server box: paste the link, check it, see the real reason ---------- */
+function srvOpen(msg) { $('srv').classList.remove('hide'); $('srvUrl').value = apiUrl(); $('srvOut').innerHTML = msg ? '<b>' + esc(msg) + '</b>' : ''; }
+async function srvCheck() {
+  const typed = $('srvUrl').value.trim(), u = normUrl(typed), out = $('srvOut');
+  if (!u) { out.innerHTML = '❌ This is not a correct link. It must look like <b>https://script.google.com/macros/s/AKfy…/exec</b>'; return; }
+  $('srvUrl').value = u; out.textContent = '⏳ Checking…';
+  const old = localStorage.getItem('face_att_server'); localStorage.setItem('face_att_server', JSON.stringify({ u: u, f: normUrl(API_URL) }));
+  try {
+    const j = await send('ping', []);
+    if (j.ok && j.data.version === APP_VER) { out.innerHTML = '✅ <b>Server ' + esc(j.data.version) + ' is working.</b> The link is saved on this phone.<br><button class="full g" onclick="location.reload()">Open the app / ऐप खोलें</button>'; if (T && B) flushQ(); return; }
+    if (j.ok || /Unknown function/.test(j.error || '')) { out.innerHTML = '🟠 <b>The server answers, but it runs old code</b> (' + esc(j.ok ? j.data.version : 'before v5') + '; the app is ' + APP_VER + ').<br>Apps Script → paste the new Code.gs → Save → Deploy → Manage deployments → ✏️ → Version: <b>New version</b> → Deploy.<br><button class="full o" onclick="location.reload()">Open the app</button>'; return; }
+    out.innerHTML = '❌ ' + esc(j.error);
+  } catch (e) {
+    if (old === null) localStorage.removeItem('face_att_server'); else localStorage.setItem('face_att_server', old);
+    out.innerHTML = '❌ <b>' + esc(e.message) + '</b>' + (/No internet/.test(e.message) ? '' : '<br>Check these 3 things in Apps Script → Deploy → Manage deployments → ✏️:<br>1. <b>Who has access = Anyone</b> (not “Anyone within your company”)<br>2. <b>Execute as = Me</b><br>3. Only <b>one</b> Code.gs file (delete copies of the old code)<br><button class="full o" onclick="window.open(normUrl($(\'srvUrl\').value), \'_blank\')">Open the server page (shows the real error)</button>');
+  }
 }
 async function run(p, txt) { busy(true, txt); try { return await p; } catch (e) { toast(e.message, 5000); throw e; } finally { busy(false); } }
 function openWA(url) { if (url) window.open(url, '_blank'); }
@@ -483,7 +528,7 @@ function hm(m) { m = Math.max(0, m | 0); return Math.floor(m / 60) + 'h ' + Stri
 
 /* ---------- login ---------- */
 function showLogin(msg) {
-  T = null; try { localStorage.removeItem('face_att_token'); localStorage.removeItem('face_att_boot'); localStorage.removeItem('face_att_dash'); } catch (e) {}
+  T = null; try { localStorage.removeItem('face_att_token'); localStorage.removeItem('face_att_boot'); localStorage.removeItem('face_att_dash'); localStorage.removeItem('face_att_faces'); } catch (e) {}
   camStop();
   $('appV').classList.add('hide'); $('loginV').classList.remove('hide');
   lgReset(); lgErr(msg || '');
@@ -544,6 +589,7 @@ function paintShell(refreshOnly) {
   $('mb-lv').classList.toggle('hide', !mgr);
   $('empCard').classList.toggle('hide', B.me.Role !== 'admin');
 
+  $('verBox').classList.toggle('hide', !(isMgr() && B.ver !== APP_VER));
   $('meCard').innerHTML = meHtml();
   if (refreshOnly) return;
   calYM = B.today.slice(0, 7); calEmp = null;
@@ -554,10 +600,10 @@ function paintShell(refreshOnly) {
 }
 window.onload = async () => {
   if (location.protocol === 'file:') { showLogin('Open the app from its https:// GitHub link, not as a file.'); return; }
-  if (!USE_FETCH) { showLogin('Setup problem: API_URL is not set in index.html. Ask the admin.'); return; }
+  if (!apiUrl()) { showLogin(); srvOpen('Paste the /exec link of your Apps Script here. / यहाँ सर्वर लिंक डालें'); return; }
   if (T) {
     try { await start(); cleanUrl(); return; }
-    catch (e) { if (T) { lgErr(''); $('loginV').classList.add('hide'); toast('No internet. Retrying… / इंटरनेट नहीं है', 5000); setTimeout(() => location.reload(), 8000); return; } }
+    catch (e) { if (T && e.net) { $('loginV').classList.add('hide'); srvOpen(e.message); return; } if (T) { lgErr(''); $('loginV').classList.add('hide'); toast('No internet. Retrying… / इंटरनेट नहीं है', 5000); setTimeout(() => location.reload(), 8000); return; } }
   }
   cleanUrl(); showLogin();   // one common link for everybody: mobile number + own password
 };
@@ -887,7 +933,7 @@ function fixMissing(d) { tab('req'); $('rType').value = 'Missed Punch'; reqForm(
  *  FACE CAMERA (manager / admin only)
  *  The face is read inside this browser. Only 128 numbers go to the server, never a photo.
  * ===================================================================== */
-const APP_VER = 'v4';   // shown on the login page and under the camera
+const APP_VER = 'v5';   // shown on the login page and under the camera
 const FA = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
 const WASM = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/dist/';
 let FC = { run: 0, mode: 'att', stream: null, data: null, dataAt: 0, lib: null, tr: null, hold: 0, cool: {}, reg: null, ptab: 'no', facing: 'user', wake: null, sound: null };
@@ -909,9 +955,17 @@ async function faceOpen() {
   renderQ(); diag();
   await camStart();
 }
+function keepFaces() { try { localStorage.setItem('face_att_faces', JSON.stringify({ tok: T, d: FC.data })); } catch (e) {} }
 async function faceLoad(force) {   // people + saved face numbers, refreshed every 10 minutes
   if (FC.data && !force && Date.now() - FC.dataAt < 600000) return;
-  FC.data = await call('faceData', T); FC.dataAt = Date.now();
+  // the list is also kept on this device, so the camera works even when the server cannot be reached
+  try { FC.data = await call('faceData', T); FC.dataAt = Date.now(); keepFaces(); }
+  catch (e) {
+    let c = null; try { c = JSON.parse(localStorage.getItem('face_att_faces') || 'null'); } catch (x) {}
+    if (!e.net || !(FC.data || (c && c.tok === T))) throw e;
+    FC.data = FC.data || c.d; FC.dataAt = Date.now() - 540000;   // try again in one minute
+    toast('Server not reachable. Attendance is kept on this phone and sent later. / हाज़िरी फ़ोन में सेव होगी, बाद में जाएगी', 7000);
+  }
   const keep = $('fcSite').value || (() => { try { return localStorage.getItem('face_att_site'); } catch (e) { return ''; } })() || '';
   $('fcSite').innerHTML = FC.data.sites.map(x => `<option>${esc(x)}</option>`).join('') || '<option value="">Camera</option>';
   if (FC.data.sites.includes(keep)) $('fcSite').value = keep;
@@ -1089,7 +1143,7 @@ async function flushQ() {
         if (r.status === 'NO_MATCH') { log.st = 'bad'; log.msg = 'Server could not confirm this face. Try again.'; delete FC.cool[it.id]; beep(false); }
         else { log.name = r.name; log.hm = r.time; log.st = r.status === 'COOLDOWN' ? 'dup' : 'ok'; log.type = r.type; log.late = r.late; log.worked = r.worked; }
       } catch (e) {
-        if (!T || /No internet|Logged out|Lock|timed? ?out|Service|server error|try again later/i.test(e.message)) { log.st = 'wait'; renderQ(); break; }   // keep it, try later
+        if (!T || e.net || /Logged out|Lock|timed? ?out|Service|server error|try again later/i.test(e.message)) { log.st = 'wait'; log.msg = e.message; renderQ(); break; }   // keep it, try later
         log.st = 'bad'; log.msg = e.message; delete FC.cool[it.id]; beep(false); toast(it.name + ': ' + e.message, 7000);
       }
       Q.shift(); saveQ(); renderQ();
@@ -1098,8 +1152,8 @@ async function flushQ() {
 }
 setInterval(flushQ, 15000); window.addEventListener('online', flushQ);
 function renderQ() {
-  $('fcQ').textContent = Q.length > 1 ? Q.length + ' punches waiting to be sent. Keep the app open.' : '';
-  $('fcList').innerHTML = QLOG.map(x => `<div class="it"><b>${esc(x.hm)}</b> · ${esc(x.name)} ${x.st === 'ok' ? (x.type ? `<span class="pill ${x.type === 'IN' ? 'green' : 'red'}">${esc(x.type)}</span>` : '<span class="pill green">Saved</span>') + (x.late ? ' <span class="pill yellow">' + esc(x.late) + '</span>' : '') + (x.worked ? ' <span class="muted">worked today ' + esc(x.worked) + '</span>' : '') : x.st === 'dup' ? '<span class="pill blue">Already punched</span>' : x.st === 'wait' ? '<span class="pill yellow">⏳ Waiting for internet</span>' : x.st === 'bad' ? '<span class="pill red">Not saved</span><div class="muted">' + esc(x.msg) + '</div>' : '<span class="muted">Saving…</span>'}</div>`).join('') || '<span class="muted">No punches yet</span>';
+  const w = QLOG.filter(x => x.st === 'wait').length; $('fcQ').innerHTML = w ? '<b>' + w + ' not sent yet.</b> They are sent by themselves. <button class="o" style="padding:6px 10px;font-size:13px" onclick="flushQ()">Send now</button> <button class="o" style="padding:6px 10px;font-size:13px" onclick="srvOpen()">🔧 Check server</button>' : '';
+  $('fcList').innerHTML = QLOG.map(x => `<div class="it"><b>${esc(x.hm)}</b> · ${esc(x.name)} ${x.st === 'ok' ? (x.type ? `<span class="pill ${x.type === 'IN' ? 'green' : 'red'}">${esc(x.type)}</span>` : '<span class="pill green">Saved</span>') + (x.late ? ' <span class="pill yellow">' + esc(x.late) + '</span>' : '') + (x.worked ? ' <span class="muted">worked today ' + esc(x.worked) + '</span>' : '') : x.st === 'dup' ? '<span class="pill blue">Already punched</span>' : x.st === 'wait' ? '<span class="pill yellow">⏳ Kept on this phone, not sent yet</span>' + (x.msg ? '<div class="muted">' + esc(x.msg) + '</div>' : '') : x.st === 'bad' ? '<span class="pill red">Not saved</span><div class="muted">' + esc(x.msg) + '</div>' : '<span class="muted">Saving…</span>'}</div>`).join('') || '<span class="muted">No punches yet</span>';
 }
 function getPos() {   // only if FaceNeedSite = YES in the Settings tab
   return new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('GPS not supported')); navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 120000 }); });
@@ -1189,8 +1243,8 @@ function regDone(p, got, rep) {
 }
 async function regSave(p, got, rep) {
   const old = p.s, oldAt = p.at; p.s = got; p.st = 'save'; regList();
-  try { const x = await call('faceSave', T, p.id, got, rep); p.at = x.at; p.st = ''; toast('✓ ' + x.msg); }
-  catch (e) { p.s = old; p.at = oldAt; p.st = e.message; beep(false); toast('❌ ' + p.name + ': ' + e.message, 9000); }
+  try { const x = await call('faceSave', T, p.id, got, rep); p.at = x.at; p.st = ''; keepFaces(); toast('✓ ' + x.msg); }
+  catch (e) { if (e.net) e.message = 'Server not reachable. Please register again later.'; p.s = old; p.at = oldAt; p.st = e.message; beep(false); toast('❌ ' + p.name + ': ' + e.message, 9000); }
   regList();
 }
 function regTab(t) { FC.ptab = t; ['no', 'yes'].forEach(x => $('fcp-' + x).classList.toggle('o', x !== t)); regList(); }
@@ -1204,7 +1258,7 @@ function regList() {
 function regPick(id) { const p = FC.data.people.find(x => x.id === id); $('fcEmp').value = p.id + ' · ' + p.name; regStart(); }
 async function regDel(id) {
   const p = FC.data.people.find(x => x.id === id); if (!confirm('Delete the saved face of ' + p.name + '? This cannot be undone.')) return;
-  toast(await run(call('faceDelete', T, id))); p.s = []; p.at = ''; regList();
+  toast(await run(call('faceDelete', T, id))); p.s = []; p.at = ''; keepFaces(); regList();
 }
 
 /* ---------- dashboards ---------- */
