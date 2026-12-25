@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f3a5f">
+<title>Face Attendance</title>
+<style>
+:root{--o:#f2811d;--b:#1f3a5f;--g:#2e9e5b;--y:#e6b400;--bl:#2f80ed;--r:#e04848;--gr:#b8bec7;--bg:#f3f5f8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:#1b2430;font-size:15px}
+header{background:var(--b);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header b{font-size:17px}header small{opacity:.8;display:block;font-size:12px}
+main{padding:14px;max-width:560px;margin:0 auto;padding-bottom:90px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+h3{margin:0 0 10px;font-size:16px}
+button,.btn{border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:600;cursor:pointer;background:var(--b);color:#fff;text-decoration:none;display:inline-block;text-align:center}
+button.full{width:100%;margin-top:8px}button.g{background:var(--g)}button.r{background:var(--r)}button.o{background:#fff;color:var(--b);border:1.5px solid var(--b)}button.y{background:var(--y);color:#222}
+button:disabled{opacity:.45}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cdd3dc;border-radius:9px;font-size:15px;margin:4px 0 10px;background:#fff;font-family:inherit}
+label{font-size:13px;color:#5a6472}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #dde2e8;z-index:5}
+nav a{flex:1;text-align:center;padding:9px 0 11px;font-size:11px;color:#6b7684;text-decoration:none}
+nav a span{display:block;font-size:21px}nav a.on{color:var(--b);font-weight:700}
+.hide{display:none!important}
+.big{font-size:34px;font-weight:700;text-align:center;margin:4px 0}
+.muted{color:#6b7684;font-size:13px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600;color:#fff}
+.green{background:var(--g)}.orange{background:#f57c00}.purple{background:#8e24aa}.yellow{background:var(--y);color:#222}.blue{background:var(--bl)}.red{background:var(--r)}.grey{background:var(--gr)}
+.fmsg{margin:10px 0;font-size:15px;color:#33404f;text-align:center}
+button.huge{font-size:20px;padding:18px}
+.who{font-size:26px;font-weight:700;margin:4px 0}
+.pin{-webkit-text-security:disc;letter-spacing:4px}
+
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.cal .h{font-size:11px;color:#6b7684;font-weight:600}
+.cal .d{aspect-ratio:1;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:600;background:#eef1f5;cursor:pointer;font-size:14px}
+.cal .d.today{outline:2px solid var(--b)}
+.cal .d.green{background:#2e9e5b;color:#fff}.cal .d.orange{background:#f57c00;color:#fff}.cal .d.red{background:#e04848;color:#fff}
+.cal .d.purple{background:#8e24aa;color:#fff}.cal .d.blue{background:#2f80ed;color:#fff}.cal .d.grey{background:#c5cbd3;color:#333}.cal .d.yellow{background:#e6b400;color:#222}
+.cal .d.today{outline:3px solid #1f3a5f;outline-offset:2px}
+.list .it{border-bottom:1px solid #eef0f3;padding:10px 0}.list .it:last-child{border:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:#222;color:#fff;padding:12px 16px;border-radius:10px;z-index:20;max-width:90%;font-size:14px}
+.legend span{margin-right:8px;font-size:12px}
+.loader{position:fixed;inset:0;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;z-index:30;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;border-bottom:1px solid #eef0f3;text-align:left}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.tabs button{padding:8px 10px;font-size:13px}
+
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border-radius:14px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.07);border-top:4px solid #cfd6df}
+.kpi b{display:block;font-size:26px}.kpi span{font-size:12px;color:#6b7684}
+.kpi.g{border-color:var(--g)}.kpi.o{border-color:#f57c00}.kpi.p{border-color:#8e24aa}.kpi.r{border-color:var(--r)}.kpi.y{border-color:var(--y)}.kpi.b{border-color:var(--bl)}.kpi.o{border-color:var(--o)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:140px;margin:8px 0}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;min-width:6px}
+.bar .bP{background:var(--g);border-radius:3px 3px 0 0}.bar .bA{background:var(--r);opacity:.8}
+.bar span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-size:9px;color:#8a94a1}
+#dTrendC{padding-bottom:26px}
+.b2{background:#6a3fb5}
+#dTable td,#dTable th{white-space:nowrap}
+.live{display:grid;grid-template-columns:1fr;gap:8px}
+.lv{border:1px solid #e6eaf0;border-radius:10px;padding:10px;cursor:pointer;display:grid;gap:4px}
+.lv:hover{background:#f6f8fb}
+.prF{display:flex;flex-wrap:wrap;gap:8px}.prF label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:#1f3a5f;min-width:120px;flex:1}
+.prF select{margin:2px 0 0;background:#fff8e1;border:1.5px solid #f9a825;font-weight:600;padding:8px}
+.prBtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.prB{color:#fff;font-size:13px;padding:9px 12px;border-radius:8px;flex:1;min-width:140px}
+.prK{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.prKi{background:#fff;border:2px solid var(--c);border-radius:10px;overflow:hidden;text-align:center}
+.prKi span{display:block;background:var(--c);color:#fff;font-size:12px;font-weight:700;padding:5px}.prKi b{display:block;font-size:22px;color:var(--c);padding:8px 4px}
+.prT{width:100%;border-collapse:collapse;font-size:12px;background:#fff}
+.prT th{background:#1f3a5f;color:#fff;position:sticky;top:0;padding:8px 6px;white-space:normal;min-width:60px;z-index:1}.prT th.g{background:#2e7d32}
+.prT td{padding:6px;border:1px solid #dfe3e8;text-align:center;white-space:nowrap}.prT tbody tr{cursor:pointer}.prT tbody tr:nth-child(even){background:#f7f9fc}
+.prT tbody tr:hover{outline:2px solid #f9a825}.prT tr.zero td{background:#ffebee}
+.prT tfoot td{background:#1f3a5f;color:#fff;font-weight:700;position:sticky;bottom:0}
+.grid{border-collapse:separate;border-spacing:0;font-size:10.5px;background:#fff}
+.grid th{background:#1f3a5f;color:#fff;position:sticky;top:0;z-index:2;padding:6px 4px;min-width:66px;border:1px solid #cfd8dc;font-size:11px}
+.grid td{border:1px solid #cfd8dc;padding:4px;text-align:center;vertical-align:middle;white-space:nowrap;line-height:1.35}
+.grid td.l{text-align:left}.grid .fz0{position:sticky;left:0;z-index:1;min-width:46px}.grid .fz1{position:sticky;left:46px;z-index:1;min-width:150px;text-align:left}
+.grid th.fz0,.grid th.fz1{z-index:3}
+.lg{display:inline-block;padding:3px 8px;border-radius:4px;font-size:12px;margin-right:4px}
+.langBtn{background:transparent;border:1.5px solid rgba(255,255,255,.7);color:#fff;padding:6px 10px;font-size:13px;border-radius:20px}
+#slTable td,#slTable th{white-space:nowrap}
+.list .it{word-break:break-word}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px}
+@media (max-width:380px){body{font-size:14px}.row{flex-wrap:wrap}.row>*{min-width:120px}.big{font-size:28px}main{padding:10px}}
+/* tablet */
+@media (min-width:700px){
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .prK{grid-template-columns:repeat(4,1fr)}
+  #m-sl .prHead,#m-sl .prK{grid-column:auto}
+  .live{grid-template-columns:1fr 1fr}
+  #t-home #dLiveC{grid-column:1/-1}
+  #t-home .kpis,#t-home .dash-head,#t-home .wide,#t-home #dActions{grid-column:1/-1}
+  main{max-width:900px;padding:20px 20px 100px}
+  section:not(.hide){display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  section>.card,section>div{margin-bottom:0}
+  #t-face>.wide{grid-column:1/-1}
+  #t-team:not(.hide),#t-me:not(.hide){display:block}
+  #t-team .card{margin-bottom:14px}
+  #m-ad:not(.hide){display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  #m-ad .card{margin-bottom:0}#empCard{grid-column:1/-1}
+  #tmList{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+    .cal{gap:7px}
+}
+/* desktop: sidebar navigation */
+@media (min-width:1000px){
+  #appV{display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr;min-height:100vh}
+  #appV header{grid-column:1/-1}
+  nav{position:sticky;top:60px;bottom:auto;left:auto;right:auto;grid-row:2;grid-column:1;flex-direction:column;border-top:0;border-right:1px solid #dde2e8;height:calc(100vh - 60px);padding:14px 10px;gap:4px;background:#fff}
+  nav a{flex:0;display:flex;align-items:center;gap:12px;text-align:left;font-size:15px;padding:12px 14px;border-radius:10px}
+  nav a span{display:inline;font-size:20px}
+  nav a.on{background:#e8eef6}
+  nav a:hover{background:#f1f4f8}
+  main{grid-column:2;max-width:1200px;width:100%;padding:24px 28px 40px;margin:0}
+  section#t-face:not(.hide){grid-template-columns:3fr 2fr}
+  #tmList{grid-template-columns:1fr 1fr 1fr}
+  .live{grid-template-columns:repeat(3,1fr)}
+  .kpis{grid-template-columns:repeat(8,1fr)}
+  .prK{grid-template-columns:repeat(7,1fr)}
+  #prEmp .prK{grid-template-columns:repeat(6,1fr)}
+  .prK{grid-template-columns:repeat(5,1fr)}
+  .kpi b{font-size:30px}
+  #m-ap .card #apList{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  .toast{bottom:30px}
+  #loginV main{max-width:420px;margin:8vh auto}
+}
+.cam{position:relative;background:#0d1826;border-radius:14px;overflow:hidden;aspect-ratio:4/3;max-height:72vh;margin:0 auto;width:100%}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}.cam video.mir{transform:scaleX(-1)}
+.cam .oval{position:absolute;left:50%;top:41%;width:min(40%,280px);aspect-ratio:3/4;transform:translate(-50%,-50%);border:4px dashed rgba(255,255,255,.65);border-radius:50%;transition:border-color .2s}
+.cam.see .oval{border-color:#f9d423;border-style:solid}.cam.ok .oval{border-color:#35d07f;border-style:solid}.cam.bad .oval{border-color:#ff5c5c;border-style:solid}
+.camMsg{position:absolute;left:0;right:0;bottom:0;padding:12px 14px;background:rgba(13,24,38,.82);color:#fff;text-align:center}
+.cam.ok .camMsg{background:rgba(27,122,67,.95)}.cam.bad .camMsg{background:rgba(190,40,40,.95)}.cam.inf .camMsg{background:rgba(30,90,170,.95)}
+.camMsg b{display:block;font-size:22px;line-height:1.25}.camMsg span{font-size:15px}
+.camTop{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
+.camTop button{background:rgba(13,24,38,.7);padding:9px 13px;font-size:18px;margin-left:6px}
+.cam.full{position:fixed;inset:0;z-index:15;max-height:none;border-radius:0;aspect-ratio:auto;height:100%}
+.cam.full .camMsg b{font-size:34px}.cam.full .camMsg span{font-size:20px}
+.fcGo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d1826}
+.pick{cursor:pointer}.pick:hover{background:#f6f8fb}
+</style>
+</head>
+<body>
+<div id="loader" class="loader hide"><div id="loaderTxt">Please wait… / कृपया रुकें…</div></div>
+
+<!-- LOGIN -->
+<div id="loginV">
+  <header><div><b>Face Attendance</b><small>चेहरे से हाज़िरी</small></div><button class="langBtn" onclick="toggleLang()">🌐 <span class="langTxt"></span></button></header>
+  <main>
+    <div class="card" style="max-width:440px;margin:0 auto">
+      <div style="text-align:center;font-size:48px">📱</div>
+      <h3 style="text-align:center" id="lgTitle">Login with your mobile number</h3>
+      <div id="lgErr" class="pill red hide" style="white-space:normal;padding:8px 12px;display:block;margin-bottom:8px"></div>
+      <!-- step 1: number -->
+      <div id="lgS1">
+        <label>Mobile number / मोबाइल नंबर</label>
+        <input id="lmob" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="98XXXXXXXX" onkeydown="if(event.key==='Enter')lgNext()">
+        <button class="full g" onclick="lgNext()">Next / आगे</button>
+        <p class="muted" style="text-align:center">Only mobile numbers registered by the admin can log in.<br>सिर्फ़ रजिस्टर्ड नंबर से लॉग इन होगा।</p>
+      </div>
+      <!-- step 2a: password -->
+      <div id="lgS2" class="hide">
+        <div class="muted" id="lgWho"></div>
+        <label>Password / पासवर्ड</label>
+        <input id="lpw" type="password" autocomplete="current-password" placeholder="••••" onkeydown="if(event.key==='Enter')lgLogin()">
+        <button class="full g" onclick="lgLogin()">Login / लॉग इन</button>
+        <p class="muted" style="text-align:center">Forgot password? Ask the admin to reset it. / पासवर्ड भूल गए? एडमिन से रीसेट करवाएँ।</p>
+      </div>
+      <!-- step 2b: first time, make a password -->
+      <div id="lgS3" class="hide">
+        <div class="muted" id="lgWho3"></div>
+        <p><b>First time? Make your own password.</b><br>पहली बार? अपना पासवर्ड बनाएँ।</p>
+        <label>New password (min 4) / नया पासवर्ड</label><input id="lpw1" type="password" autocomplete="new-password">
+        <label>Type it again / फिर से लिखें</label><input id="lpw2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')lgCreate()">
+        <button class="full g" onclick="lgCreate()">Save password & login / सेव करके लॉग इन</button>
+      </div>
+      <button id="lgBack" class="full o hide" onclick="lgReset()">← Change number / नंबर बदलें</button>
+      <div id="loginErr" class="hide"></div>
+    </div>
+    <!-- emergency admin login: only when the page is opened with ?admin=1 -->
+    <div class="card hide" id="idLogin" style="max-width:440px;margin:12px auto">
+      <h3>Admin login (ID + PIN)</h3>
+      <label>Employee ID</label><input id="lid" autocomplete="off" autocapitalize="characters" placeholder="EMP001">
+      <label>PIN</label><input id="lpin" type="password" autocomplete="off" inputmode="numeric" maxlength="6">
+      <button class="full" onclick="doLogin()">Log in</button>
+    </div>
+  </main>
+</div>
+
+<!-- APP -->
+<div id="appV" class="hide">
+  <header><div><b id="hName"></b><small id="hSub"></small></div><button class="langBtn" onclick="toggleLang()">🌐 <span class="langTxt"></span></button></header>
+  <main>
+    <!-- DASHBOARD -->
+    <section id="t-home" class="hide">
+      <div class="card dash-head"><div class="row" style="align-items:center"><h3 id="dTitle" style="margin:0"></h3><input type="month" id="dMonth" style="max-width:170px;margin:0" onchange="loadDash()"><button class="o" style="flex:0;padding:9px 12px" onclick="try{localStorage.removeItem('face_att_dash')}catch(e){};loadDash()">↻</button></div><div class="muted" id="dUpd" style="margin-top:4px"></div></div>
+      <div class="card" id="dActions"></div>
+      <div class="kpis" id="dKpi"></div>
+      <div class="card wide hide" id="meLiveC"><h3>🟢 My attendance (live)</h3><div class="muted" id="meLiveInfo"></div><div style="overflow:auto;max-height:55vh;margin-top:8px"><table class="prT" id="meLiveT"></table></div></div>
+      <div class="card wide" id="dLiveC"><h3>🟢 Live today: who is in</h3><div class="live" id="dLive"></div></div>
+      <div class="card" id="dTrendC"><h3>Daily attendance</h3><div class="bars" id="dTrend"></div><div class="muted"><i class="pill green">&nbsp;</i> present &nbsp; <i class="pill red">&nbsp;</i> absent</div></div>
+      <div class="card" id="dMissC"><h3>⚠ Missing punches (last 7 days)</h3><div id="dMiss" class="list"></div></div>
+      <div class="card wide"><h3 id="dTableT">Monthly summary</h3><div style="overflow-x:auto"><table id="dTable"></table></div></div>
+    </section>
+
+    <!-- FACE CAMERA (manager / admin only) -->
+    <section id="t-face" class="hide">
+      <div class="card wide">
+        <div class="tabs" style="margin-bottom:8px">
+          <button id="fc-att" onclick="fcMode('att')">📷 Take attendance</button>
+          <button id="fc-reg" class="o" onclick="fcMode('reg')">➕ Register face</button>
+        </div>
+        <div class="row" id="fcSiteRow"><div><label>Shop where this camera is / दुकान</label><select id="fcSite" style="margin-bottom:0" onchange="try{localStorage.setItem('face_att_site',this.value)}catch(e){}"></select></div></div>
+        <div id="fcRegRow" class="hide">
+          <label>Employee / कर्मचारी</label>
+          <div class="row"><input id="fcEmp" list="fcEmpList" placeholder="🔍 Name or ID" style="margin:0"><datalist id="fcEmpList"></datalist><button class="g" style="flex:0;white-space:nowrap" onclick="regStart()">Start</button></div>
+          <p class="muted" style="margin:8px 0 0">Tell the employee that the face will be used for attendance and ask if it is OK. No photo is saved, only numbers.</p>
+        </div>
+      </div>
+      <div class="card" style="padding:8px">
+        <div class="cam" id="cam">
+          <video id="fcVideo" playsinline muted autoplay></video>
+          <div class="oval"></div>
+          <div class="camTop"><span id="clock">--:--</span><span><button onclick="camFlip()" title="Front / back camera">🔄</button><button onclick="camFull()" title="Full screen">⛶</button></span></div>
+          <div class="camMsg"><b id="fcT">Starting camera… / कैमरा खुल रहा है…</b><span id="fcS"></span></div>
+          <div class="fcGo hide" id="fcGo"><button class="g huge" onclick="camStart()">📷 Start camera / कैमरा चालू करें</button></div>
+        </div>
+      </div>
+      <div class="card" id="fcRecent"><h3>Just now / अभी के पंच</h3><div id="fcQ" class="muted"></div><div id="fcList" class="list" style="max-height:60vh;overflow:auto"><span class="muted">No punches yet</span></div></div>
+      <div class="card hide" id="fcPeople"><h3 id="fcCount">Registered faces</h3>
+        <div class="tabs"><button id="fcp-no" onclick="regTab('no')">Not registered</button><button id="fcp-yes" class="o" onclick="regTab('yes')">Registered</button></div>
+        <input id="fcFind" placeholder="🔍 Search name / ID" oninput="regList()"><div id="fcPList" class="list" style="max-height:55vh;overflow:auto"></div></div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section id="t-cal" class="hide">
+      <div class="card">
+        <div class="row" style="align-items:center"><button class="o" style="flex:0" onclick="calMove(-1)">‹</button><h3 id="calTitle" style="text-align:center;margin:0"></h3><button class="o" style="flex:0" onclick="calMove(1)">›</button></div>
+        <div id="calWho" class="muted" style="text-align:center;margin:6px 0"></div>
+        <div class="cal" id="cal"></div>
+        <div class="legend" style="margin-top:10px"><span><i class="pill green">&nbsp;</i> Present (9+ hrs)</span><span><i class="pill orange">&nbsp;</i> Short Duty (5+ hrs)</span><span><i class="pill red">&nbsp;</i> Absent / less than 5 hrs</span><span><i class="pill purple">&nbsp;</i> Missing punch</span><span><i class="pill blue">&nbsp;</i> Leave/WFH</span><span><i class="pill grey">&nbsp;</i> Off</span></div>
+        <div id="calSum" class="muted" style="margin-top:8px"></div>
+      </div>
+      <div class="card hide" id="dayCard"></div>
+    </section>
+
+    <!-- REQUESTS -->
+    <section id="t-req" class="hide">
+      <div class="card">
+        <h3>New request / आवेदन</h3>
+        <label>Type</label>
+        <select id="rType" onchange="reqForm()"><option value="Leave">Leave / छुट्टी</option><option value="Half Day Leave">Half day / आधा दिन</option><option value="WFH">WFH / घर से काम</option><option value="Travel">Travel / यात्रा</option><option value="Gate Pass">Gate pass / गेट पास</option><option value="Missed Punch">Missed punch / पंच छूटा</option></select>
+        <div class="row"><div><label id="lFrom">From date</label><input id="rFrom" type="date"></div><div id="toWrap"><label>To date</label><input id="rTo" type="date"></div></div>
+        <div class="row" id="timeWrap"><div><label id="lt1">Out time</label><input id="rT1" type="time"></div><div><label id="lt2">Back time</label><input id="rT2" type="time"></div></div>
+        <label>Reason / कारण</label><textarea id="rReason" rows="2" placeholder="e.g. Bank work"></textarea>
+        <button class="full" onclick="sendReq()">Send to manager on WhatsApp</button>
+      </div>
+      <div class="card"><h3>My requests</h3><div id="myReq" class="list"></div></div>
+    </section>
+
+    <!-- MANAGER -->
+    <section id="t-team" class="hide">
+      <div class="tabs">
+        <button id="mb-ap" onclick="mTab('ap')">Approvals</button>
+        <button id="mb-tm" class="o" onclick="mTab('tm')">Team</button>
+        <button id="mb-lv" class="o" onclick="mTab('lv')">🟢 Live</button>
+        <button id="mb-sl" class="o" onclick="mTab('sl')">Payroll</button>
+        <button id="mb-ad" class="o" onclick="mTab('ad')">Admin</button>
+      </div>
+      <div id="m-ap"><div class="card"><h3>Pending approvals</h3><div id="apList" class="list"></div></div></div>
+      <div id="m-tm" class="hide"><div class="card"><div class="row"><input type="date" id="tmDate" onchange="loadTeam()"><button style="flex:0" onclick="loadTeam()">↻</button></div><div id="tmSum" class="muted"></div><div id="tmList" class="list"></div></div></div>
+      <div id="m-lv" class="hide">
+        <div class="card">
+          <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
+            <h3 style="margin:0;flex:0 0 auto">🟢 Live Attendance</h3>
+            <select id="lvEmp" onchange="loadLive()" style="margin:0;max-width:240px"><option value="">👥 All employees</option></select>
+            <input type="date" id="lvDate" onchange="loadLive()" style="margin:0;max-width:170px">
+            <input id="lvQ" placeholder="🔍 Search name / ID" oninput="renderLive()" style="margin:0;max-width:220px">
+            <label style="display:flex;align-items:center;gap:6px;font-size:14px;flex:0 0 auto"><input type="checkbox" id="lvAuto" style="width:auto;margin:0" onchange="lvAuto()"> Auto-refresh every 15 s</label>
+            <button style="flex:0" onclick="loadLive()">↻</button>
+          </div>
+          <div class="muted" id="lvInfo" style="margin-top:6px"></div>
+          <div class="kpis" id="lvKpi" style="margin-top:10px"></div>
+          <div class="tabs" id="lvTabs" style="margin-top:6px">
+            <button id="lvt-daily" onclick="lvTab('daily')">Today's Daily Attendance</button>
+            <button id="lvt-logs" class="o" onclick="lvTab('logs')">Raw Logs</button>
+            <button id="lvt-audit" class="o" onclick="lvTab('audit')">Audit Log</button>
+            <button id="lvt-emp" class="o" onclick="lvTab('emp')">Employee Master</button>
+            <button class="g" style="margin-left:auto" onclick="lvCsv()">⬇ CSV</button>
+          </div>
+          <div style="overflow:auto;max-height:65vh"><table class="prT" id="lvTable"></table></div>
+        </div>
+        <div class="card"><h3>✍ Manual punch / override (saved with your note for audit)</h3>
+          <div class="row"><div><label>Employee</label><input id="mpEmp" list="mpList" placeholder="Name or ID"><datalist id="mpList"></datalist></div><div><label>Date</label><input type="date" id="mpDate"></div></div>
+          <div class="row"><div><label>Time</label><input type="time" id="mpTime"></div><div><label>Type</label><select id="mpType"><option value="AUTO">AUTO (in order)</option><option>IN</option><option>OUT</option></select></div></div>
+          <label>Reason / note (required)</label><input id="mpNote" placeholder="e.g. camera was off, verified by manager">
+          <button class="full g" onclick="manualPunch()">Add punch</button>
+          <p class="muted">To delete a wrong punch: open <b>Raw Logs</b> and tap 🗑 on that row.</p>
+        </div>
+      </div>
+      <div id="m-sl" class="hide">
+        <div class="card prHead">
+          <h3 style="margin:0 0 8px">📊 Attendance &amp; Payroll Dashboard</h3>
+          <div class="prF">
+            <label>Month<select id="prMonth" onchange="loadPayroll()"></select></label>
+            <label>Dept<select id="prDept" onchange="loadPayroll()"><option>All</option></select></label>
+            <label>Desig<select id="prDes" onchange="loadPayroll()"><option>All</option></select></label>
+            <label>Category<select id="prCat" onchange="loadPayroll()"><option>All</option><option>Monthly Paid</option><option>Hourly Paid</option><option>Monthly Paid With Weekly Off</option></select></label>
+            <label>Sort<select id="prSort" onchange="loadPayroll()"><option>Department</option><option>Employee Name</option><option>Emp ID</option><option>Designation</option><option>Present Days</option><option>Paid Days</option><option>Leaves</option><option>Total Worked Hrs</option><option>Overtime Hrs</option><option>Gross Pay</option><option>Net Pay</option><option>Category</option></select></label>
+            <label>Order<select id="prOrder" onchange="loadPayroll()"><option>Ascending</option><option>Descending</option></select></label>
+            <label>View<select id="prView" onchange="loadPayroll()"><option>Show All</option><option>Zero Attendance</option><option>Non-Zero Attendance</option><option>ESIC-PF / Permanent</option><option>Missing Punch</option></select></label>
+          </div>
+          <div class="prBtns">
+            <button class="prB" style="background:#c62828" onclick="prView('Zero Attendance')">Zero Attendance</button>
+            <button class="prB" style="background:#2e7d32" onclick="prView('Non-Zero Attendance')">Non-Zero Attendance</button>
+            <button class="prB" style="background:#1565c0" onclick="prExcel('esic')">⬇ ESIC-PF Excel</button>
+            <button class="prB" style="background:#6a1b9a" onclick="prView('Missing Punch')">Missing Punch</button>
+            <button class="prB" style="background:#455a64" onclick="prView('Show All')">Show All</button>
+            <button class="prB" style="background:#00838f" onclick="prExcel('dashboard')">⬇ Dashboard Excel</button>
+            <button class="prB" style="background:#37474f" onclick="prExcel('report')">⬇ Full Report Excel</button>
+            <button class="prB" style="background:#2e7d32" onclick="prExcel('salary')">⬇ Salary Sheet (PF / ESIC / Net)</button>
+            <button class="prB" style="background:#16304f" onclick="prGrid()">📅 Punch In / Out Sheet</button>
+            <button class="prB" style="background:#ef6c00" onclick="prExcel('month')">⬇ Punch In / Out Excel</button>
+          </div>
+          <div class="muted" id="prInfo" style="margin-top:6px"></div>
+        </div>
+        <div class="prK" id="prKpi"></div>
+        <div class="card" style="padding:0;overflow:auto;max-height:70vh"><table class="prT" id="prTable"></table></div>
+        <div class="muted" style="margin:6px 2px">🔵 Blue names = ESIC-PF · Tap a row for the day-wise detail · Gross Pay = Wage Excel if uploaded in the Payroll sheet, otherwise calculated from punches</div>
+        <div class="card hide" id="prEmp"></div>
+        <div class="card hide" id="prGridC" style="padding:10px"></div>
+      </div>
+      <div id="m-ad" class="hide">
+        <div class="card"><h3>👥 Import employees</h3>
+          <p class="muted">Upload your <b>Employee Master</b> (Emp ID, Employee Name, Department, Designation, Pay Type, Rate, Monthly Pay, Mobile) or an Attendo <b>Daily Punch Report</b>. New people are added, existing ones updated. Excel or CSV.</p>
+          <input type="file" id="empFile" accept=".xls,.xlsx,.csv,.txt">
+          <button class="full g" onclick="importEmpFile()">Import employees</button>
+          <div id="empOut" class="muted" style="margin-top:8px"></div>
+        </div>
+        <div class="card"><h3>⬇ Export to Excel</h3>
+          <div class="row"><div><label>From</label><input type="date" id="exFrom"></div><div><label>To</label><input type="date" id="exTo"></div></div>
+          <button class="full g" onclick="exportAttendo()">📄 Daily Punch Report (Attendo format)</button>
+          <button class="full o" onclick="exportExcel()">📊 Summary + Daily In-Out + Salary</button>
+          <p class="muted"><b>Daily Punch Report</b>: Employee ID, Name, Department, Designation + one column per date with all punch times, exactly like Attendo.</p>
+        </div>
+        <div class="card"><h3>Payroll in/out sheet</h3>
+          <div class="row"><div><label>From</label><input type="date" id="ioFrom"></div><div><label>To</label><input type="date" id="ioTo"></div></div>
+          <button class="full" onclick="buildIO()">Write to “InOut” tab</button></div>
+        <div class="card" id="empCard"><h3>Employees</h3>
+          <select id="edSel" onchange="edLoad()"><option value="">+ Add new employee</option></select>
+          <div class="row"><div><label>Emp ID</label><input id="edId" autocomplete="off"></div><div><label>Name</label><input id="edName" autocomplete="off"></div></div>
+          <div class="row"><div><label>Mobile / WhatsApp no. (used for login)</label><input id="edPhone" inputmode="tel" placeholder="9876543210"></div><div><label>Role</label><select id="edRole"><option>employee</option><option>manager</option><option>admin</option><option>guard</option><option>supervisor</option></select></div></div>
+          <div class="row"><div><label>Manager ID</label><input id="edMgr" autocomplete="off"></div><div><label>Site: ANY = all shops</label><input id="edSite" value="ANY" list="siteList"><datalist id="siteList"></datalist></div></div>
+          <div class="row"><div><label>Shift start (blank = flexible)</label><input id="edS" type="time"></div><div><label>Shift end (optional)</label><input id="edE" type="time"></div></div>
+          <div class="row"><div><label>Weekly off (Sun or Sat,Sun)</label><input id="edOff" value="Sun"></div><div><label>Active</label><select id="edAct"><option value="1">Yes</option><option value="0">No</option></select></div></div>
+          <div class="row"><div><label>Payroll ID (Emp ID in the Payroll sheet)</label><input id="edMID" inputmode="numeric" placeholder="e.g. 12"></div><div><label>Department</label><input id="edDep" list="depList" placeholder="Counter"><datalist id="depList"></datalist></div></div>
+          <div class="row"><div><label>Designation</label><input id="edDes" list="desList" placeholder="Counter"><datalist id="desList"></datalist></div><div></div></div>
+          <div class="row"><div><label>Pay category</label><select id="edPC" onchange="pcForm()"><option value="">(from Payroll sheet)</option><option>Monthly Paid</option><option>Hourly Paid</option><option>Monthly Paid With Weekly Off</option></select></div><div><label>ESIC-PF</label><select id="edEP"><option value="">(from Payroll sheet)</option><option>Yes</option><option>No</option></select></div></div>
+          <div class="row"><div><label>PF UAN No.</label><input id="edUAN" inputmode="numeric"></div><div><label>ESI No.</label><input id="edESI" inputmode="numeric"></div></div>
+          <div class="row hide"><div><label>Salary type</label><select id="edST" onchange="stForm()"><option value="MONTHLY">Monthly fixed</option><option value="HOURLY">Hourly</option></select></div></div>
+          <div class="row"><div id="edMSw"><label>Monthly salary ₹</label><input id="edMS" inputmode="decimal" placeholder="15000"></div><div id="edHRw" class="hide"><label>Hourly rate ₹</label><input id="edHR" inputmode="decimal" placeholder="80"></div><div></div></div>
+          <div id="pinWrap" class="hide"><input id="edPin" value="1234"></div>
+          <p class="muted">After saving a new person, open <b>📷 Camera → Register face</b>. Staff log in with this WhatsApp/mobile number and make their own password the first time.</p>
+          <div class="row"><button class="g" onclick="edSave()">Save</button><button class="o" onclick="edReset()">Reset password</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ME -->
+    <section id="t-me" class="hide">
+      <div class="card" id="meCard"></div>
+      <div class="card"><button class="full g installBtn" onclick="installApp()">📲 Install app on this phone</button></div>
+      <div class="card" id="pinCard"><h3>Change password / पासवर्ड बदलें</h3><input id="op" type="password" autocomplete="current-password" placeholder="Old password / पुराना"><input id="np" type="password" autocomplete="new-password" placeholder="New password (min 4) / नया"><button class="full" onclick="chgPin()">Change password</button></div>
+      <div class="card"><button class="full r" onclick="logout()">Log out this phone</button><p class="muted">You stay logged in until you tap this. / जब तक आप यह नहीं दबाते, लॉग-इन रहेंगे।</p></div>
+    </section>
+  </main>
+  <nav>
+    <a data-t="home" class="on" onclick="tab('home')"><span>📊</span>Dashboard</a>
+    <a data-t="face" id="navCam" class="hide" onclick="tab('face')"><span>📷</span>Camera</a>
+    <a data-t="cal" onclick="tab('cal')"><span>📅</span>Calendar</a>
+    <a data-t="req" onclick="tab('req')"><span>📝</span>Requests</a>
+    <a data-t="team" id="navTeam" class="hide" onclick="tab('team')"><span>👥</span>Manager<b id="pendBadge"></b></a>
+    <a data-t="me" onclick="tab('me')"><span>👤</span>Me</a>
+  </nav>
+</div>
+
+<script>
+/* ====== CONFIG: paste the Web App URL of the NEW Apps Script here (ends with /exec) ====== */
+const API_URL = 'PASTE_YOUR_NEW_EXEC_URL_HERE';
+/* ========================================================================== */
+const USE_FETCH = /^https:\/\/script\.google\.com\//.test(API_URL);
+let T = null, B = null, calYM = null, calEmp = null, WK = [], EMPS = [];
+try { T = localStorage.getItem('face_att_token'); } catch (e) {}
+function cleanUrl() { try { if (location.search) history.replaceState(null, '', location.pathname); } catch (e) {} }
+
+
+/* ---------- language: English / हिंदी (each person chooses, saved on the phone) ---------- */
+const HI = {
+ 'Dashboard':'डैशबोर्ड','Camera':'कैमरा','📷 Take attendance':'📷 हाज़िरी लें','➕ Register face':'➕ चेहरा रजिस्टर करें','📷 Face attendance camera':'📷 चेहरे से हाज़िरी','Not registered':'रजिस्टर नहीं','Registered':'रजिस्टर्ड','Start':'शुरू','Save':'सेव','Calendar':'कैलेंडर','Requests':'आवेदन','Manager':'मैनेजर','Me':'मैं',
+ 'No password needed':'पासवर्ड की ज़रूरत नहीं','Manager / Admin login':'मैनेजर / एडमिन लॉगिन','Employee ID':'कर्मचारी आईडी','PIN':'पिन','Log in':'लॉग इन',
+ '🟢 Live today: who is in':'🟢 आज कौन अंदर है','Daily attendance':'रोज़ की हाज़िरी','⚠ Missing punches (last 7 days)':'⚠ छूटे पंच (पिछले 7 दिन)',
+ 'Monthly summary: tap a name for their calendar':'महीने का सारांश: नाम दबाएँ','This month':'इस महीने','Today':'आज','My requests':'मेरे आवेदन',
+ 'Pending approvals':'मंज़ूरी बाकी','Approvals':'मंज़ूरी','Team':'टीम','Mark worker':'वर्कर मार्क करें','Admin':'एडमिन','Salary':'वेतन',
+ '💰 My salary this month':'💰 इस महीने मेरा वेतन','Net pay so far':'अब तक का वेतन','Earned':'कमाया','Deductions':'कटौती','Overtime pay':'ओवरटाइम','Short/late hours':'कम/लेट घंटे','View salary slip':'सैलरी स्लिप देखें',
+ 'Staff':'स्टाफ़','Inside now':'अभी अंदर','Came today':'आज आए','Not in yet':'अभी नहीं आए','On leave/WFH':'छुट्टी/घर से','Late today':'आज लेट','Missing punches':'छूटे पंच','Approvals pending':'मंज़ूरी बाकी',
+ 'Hours this month':'इस महीने घंटे','Days present':'हाज़िर दिन','Absent':'गैरहाज़िर','Leave/WFH':'छुट्टी/घर से','Attendance':'हाज़िरी','My requests pending':'मेरे आवेदन बाकी',
+ 'Inside':'अंदर','Outside':'बाहर','Not in':'नहीं आए','Not punched in yet':'अभी पंच नहीं किया',
+ '📝 Leave / request':'📝 छुट्टी / आवेदन','👥 Team today':'👥 आज की टीम',
+ 'Full day':'पूरा दिन','Short/late/half':'कम/लेट/आधा','Missing punch':'छूटा पंच','Leave/WFH/Travel':'छुट्टी/घर/यात्रा','Off':'छुट्टी का दिन',
+ 'Type':'प्रकार','From date':'तारीख से','To date':'तारीख तक','Date':'तारीख','Out time':'बाहर का समय','Back time':'वापसी का समय','Missed punch time':'छूटे पंच का समय','2nd missed time (optional)':'दूसरा छूटा समय (वैकल्पिक)',
+ 'Send to manager on WhatsApp':'मैनेजर को WhatsApp पर भेजें','No requests yet':'अभी कोई आवेदन नहीं','Nothing pending 🎉':'कुछ बाकी नहीं 🎉',
+ 'Approve':'मंज़ूर','Reject':'नामंज़ूर','Pending':'बाकी','Approved':'मंज़ूर','Rejected':'नामंज़ूर',
+ '📲 Install app on this phone':'📲 इस फ़ोन पर ऐप इंस्टॉल करें','Log out this phone':'इस फ़ोन से लॉग आउट','None 👍':'कोई नहीं 👍','No punches':'कोई पंच नहीं',
+ 'Present (full duty)':'हाज़िर (पूरी ड्यूटी)','Short Duty':'कम ड्यूटी','Short Duty (5+ hrs)':'कम ड्यूटी (5+ घंटे)','Present (9+ hrs)':'हाज़िर (9+ घंटे)','Absent / less than 5 hrs':'गैरहाज़िर / 5 घंटे से कम','Leave/WFH':'छुट्टी/घर से',
+ 'Full days':'पूरे दिन','Half days':'आधे दिन','📅 My calendar':'📅 मेरा कैलेंडर','Login with your mobile number':'मोबाइल नंबर से लॉग इन करें',
+ 'Present':'हाज़िर','Weekly off':'साप्ताहिक छुट्टी','Late':'लेट','Half day':'आधा दिन','Short hours':'कम घंटे','Leave':'छुट्टी','WFH':'घर से काम','Travel':'यात्रा','Gate Pass':'गेट पास','Missed Punch':'छूटा पंच','Half Day Leave':'आधे दिन की छुट्टी'
+};
+let LANG = 'en'; try { LANG = localStorage.getItem('face_att_lang') || 'en'; } catch (e) {}
+const DEV = /[\u0900-\u097F]/;
+function trText(orig) {
+  const m = orig.match(/^(\s*)(.*?)(\s*)$/s), core = m[2]; if (!core) return orig;
+  let out = core;
+  const pair = core.match(/^(.*?[^\s])\s+\/\s+(.*[\u0900-\u097F].*)$/);   // "English / हिंदी"
+  if (pair) out = LANG === 'hi' ? pair[2] : pair[1];
+  else if (LANG === 'hi' && HI[core]) out = HI[core];
+  return m[1] + out + m[3];
+}
+function trNode(n) {
+  if (n.nodeType === 3) { if (n._en === undefined) n._en = n.nodeValue; const v = trText(n._en); if (n.nodeValue !== v) n.nodeValue = v; return; }
+  if (n.nodeType !== 1 || n.tagName === 'SCRIPT' || n.tagName === 'STYLE' || n.tagName === 'TEXTAREA' || n.tagName === 'PRE') return;
+  if (n.placeholder !== undefined && n.getAttribute && n.getAttribute('placeholder') !== null) { if (n._ph === undefined) n._ph = n.getAttribute('placeholder'); n.setAttribute('placeholder', trText(n._ph)); }
+  n.childNodes.forEach(trNode);
+}
+function applyLang() {
+  document.documentElement.lang = LANG === 'hi' ? 'hi' : 'en';
+  document.querySelectorAll('.langTxt').forEach(x => x.textContent = LANG === 'hi' ? 'English' : 'हिंदी');
+  trNode(document.body);
+}
+function toggleLang() { LANG = LANG === 'hi' ? 'en' : 'hi'; try { localStorage.setItem('face_att_lang', LANG); } catch (e) {} applyLang(); }
+new MutationObserver(ms => { ms.forEach(m => { if (m.type === 'characterData') return; m.addedNodes.forEach(n => { if (n.nodeType === 3) n._en = n.nodeValue; else if (n.querySelectorAll) { const w = document.createTreeWalker(n, 4); let t; while ((t = w.nextNode())) t._en = t.nodeValue; } trNode(n); }); }); })
+  .observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('DOMContentLoaded', applyLang);
+
+/* ---------- helpers ---------- */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(m, ms) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), ms || 3500); }
+function busy(b, txt) { $('loader').classList.toggle('hide', !b); $('loaderTxt').textContent = txt || 'Please wait… / कृपया रुकें…'; }
+function call(fn, ...args) {
+  const fail = m => {
+    if (m.indexOf('SESSION_EXPIRED') >= 0) showLogin('Please log in again with your mobile number. / मोबाइल नंबर से फिर लॉग इन करें');
+    return new Error(m.replace(/^Error:\s*/, '').replace('SESSION_EXPIRED', 'Logged out'));
+  };
+  if (USE_FETCH) {
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(r => r.json()).catch(() => { throw new Error('No internet / server not reachable. Try again.'); })
+      .then(j => { if (!j.ok) throw fail(j.error); return j.data; });
+  }
+  return Promise.reject(new Error('API_URL is not set in index.html.'));
+}
+async function run(p, txt) { busy(true, txt); try { return await p; } catch (e) { toast(e.message, 5000); throw e; } finally { busy(false); } }
+function openWA(url) { if (url) window.open(url, '_blank'); }
+function deviceLabel() { return (navigator.userAgent.match(/\(([^)]+)\)/) || [, 'phone'])[1].slice(0, 70); }
+function saveToken(t) { T = t; try { localStorage.setItem('face_att_token', t); } catch (e) {} }
+function hm(m) { m = Math.max(0, m | 0); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; }
+
+/* ---------- login ---------- */
+function showLogin(msg) {
+  T = null; try { localStorage.removeItem('face_att_token'); localStorage.removeItem('face_att_boot'); localStorage.removeItem('face_att_dash'); } catch (e) {}
+  camStop();
+  $('appV').classList.add('hide'); $('loginV').classList.remove('hide');
+  lgReset(); lgErr(msg || '');
+  $('idLogin').classList.toggle('hide', new URLSearchParams(location.search).get('admin') !== '1');
+}
+/* ---------- login: mobile number → password (first time: make password) ---------- */
+let LG_MOB = '';
+function lgErr(m) { $('lgErr').classList.toggle('hide', !m); $('lgErr').textContent = m || ''; }
+function lgShow(step) { ['lgS1','lgS2','lgS3'].forEach(x => $(x).classList.toggle('hide', x !== step)); $('lgBack').classList.toggle('hide', step === 'lgS1'); }
+function lgReset() { LG_MOB = ''; lgErr(''); lgShow('lgS1'); $('lpw').value = $('lpw1').value = $('lpw2').value = ''; setTimeout(() => $('lmob').focus(), 50); }
+async function lgNext() {
+  lgErr('');
+  try {
+    const r = await run(call('checkMobile', $('lmob').value.trim()), 'Checking… / जाँच रहे हैं…');
+    LG_MOB = $('lmob').value.trim();
+    const hi = 'Namaste ' + r.name + ' 🙏';
+    if (r.hasPassword) { $('lgWho').textContent = hi; lgShow('lgS2'); setTimeout(() => $('lpw').focus(), 50); }
+    else { $('lgWho3').textContent = hi; lgShow('lgS3'); setTimeout(() => $('lpw1').focus(), 50); }
+  } catch (e) { lgErr(e.message); }
+}
+async function lgLogin() {
+  lgErr('');
+  try { const r = await run(call('loginMobile', LG_MOB, $('lpw').value, deviceLabel())); saveToken(r.token); $('lpw').value = ''; start(); }
+  catch (e) { if (/FIRST_TIME/.test(e.message)) { lgShow('lgS3'); return; } lgErr(e.message); }
+}
+async function lgCreate() {
+  lgErr('');
+  if ($('lpw1').value !== $('lpw2').value) return lgErr('Both passwords are not the same / दोनों पासवर्ड एक जैसे नहीं हैं');
+  try { const r = await run(call('setFirstPassword', LG_MOB, $('lpw1').value, deviceLabel())); saveToken(r.token); $('lpw1').value = $('lpw2').value = ''; toast('Password saved ✓ / पासवर्ड सेव हुआ'); start(); }
+  catch (e) { lgErr(e.message); }
+}
+async function doLogin() {
+  const r = await run(call('login', $('lid').value.trim(), $('lpin').value.trim(), deviceLabel()));
+  saveToken(r.token); start();
+}
+function logout() { if (!confirm('Log out from this phone? / इस फ़ोन से लॉग आउट करें?')) return; if (T) call('logout', T).catch(() => {}); showLogin(); }
+async function start() {
+  let cached = null; try { cached = JSON.parse(localStorage.getItem('face_att_boot') || 'null'); } catch (e) {}
+  if (cached && cached.tok === T && cached.b && cached.b.today === new Date().toISOString().slice(0, 10)) {   // instant open from memory, refresh in background
+    B = cached.b; paintShell(false);
+    call('boot', T).then(b => { B = b; saveBoot(); paintShell(true); }).catch(() => {});
+    return;
+  }
+  B = await run(call('boot', T), 'Opening… / खुल रहा है…');
+  saveBoot(); paintShell(false);
+}
+function saveBoot() { try { localStorage.setItem('face_att_boot', JSON.stringify({ tok: T, b: B })); } catch (e) {} }
+function meHtml() { return `<h3>${esc(B.me.Name)}</h3><div class="muted">ID ${esc(B.me.EmpID)} · ${esc(B.me.Role)}<br>Site: ${esc(B.me.Site)} · Shift ${B.me.ShiftStart ? esc(B.me.ShiftStart) + '–' + esc(B.me.ShiftEnd) : 'Flexible'}<br>Weekly off: ${esc(B.me.WeeklyOff)} · Manager: ${esc(B.me.ManagerID || '-')}</div>`; }
+function paintShell(refreshOnly) {
+  $('loginV').classList.add('hide'); $('appV').classList.remove('hide');
+  $('hName').textContent = B.me.Name; $('hSub').textContent = B.company + ' · ' + B.me.EmpID;
+  const mgr = ['manager','admin'].includes(B.me.Role), marker = mgr || ['guard','supervisor'].includes(B.me.Role);
+  $('navTeam').classList.toggle('hide', !marker);
+  $('pendBadge').textContent = B.pending ? ' (' + B.pending + ')' : '';
+  $('navCam').classList.toggle('hide', !mgr); if (mgr) flushQ();
+  ['ap','ad'].forEach(x => $('mb-' + x).classList.toggle('hide', !mgr));
+  $('mb-sl').classList.toggle('hide', B.me.Role !== 'admin');
+  $('mb-lv').classList.toggle('hide', !mgr);
+  $('empCard').classList.toggle('hide', B.me.Role !== 'admin');
+
+  $('meCard').innerHTML = meHtml();
+  if (refreshOnly) return;
+  calYM = B.today.slice(0, 7); calEmp = null;
+  $('exFrom').value = B.today.slice(0, 8) + '01'; $('exTo').value = B.today;
+  $('tmDate').value = B.today; $('ioFrom').value = B.today.slice(0, 8) + '01'; $('ioTo').value = B.today; $('dMonth').value = calYM;
+  $('rFrom').value = B.today; $('rTo').value = B.today; reqForm();
+  if (marker && !mgr) tab('team'); else tab('home');
+}
+window.onload = async () => {
+  if (location.protocol === 'file:') { showLogin('Open the app from its https:// GitHub link, not as a file.'); return; }
+  if (!USE_FETCH) { showLogin('Setup problem: API_URL is not set in index.html. Ask the admin.'); return; }
+  if (T) {
+    try { await start(); cleanUrl(); return; }
+    catch (e) { if (T) { lgErr(''); $('loginV').classList.add('hide'); toast('No internet. Retrying… / इंटरनेट नहीं है', 5000); setTimeout(() => location.reload(), 8000); return; } }
+  }
+  cleanUrl(); showLogin();   // one common link for everybody: mobile number + own password
+};
+
+/* ---------- install as app ---------- */
+let installEvt = null;
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !/google/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+function installApp() { if (installEvt) { installEvt.prompt(); installEvt = null; } else toast('Chrome menu ⋮ → “Install app” / “Add to Home screen”', 6000); }
+
+/* ---------- tabs ---------- */
+function tab(t) {
+  if (t === 'face' && !isMgr()) t = 'home';
+  if (t !== 'face') camStop();
+  ['home','face','cal','req','team','me'].forEach(x => $('t-' + x).classList.toggle('hide', x !== t));
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.t === t));
+  if (t === 'home') loadDash();
+  if (t === 'face') faceOpen();
+  if (t === 'cal') loadCal();
+  if (t === 'req') loadMyReq();
+  if (t === 'team') mTab(['manager','admin'].includes(B.me.Role) ? 'ap' : 'tm');
+}
+function mTab(t) {
+  if (t !== 'lv') lvStop();
+  ['ap','tm','lv','sl','ad'].forEach(x => { $('m-' + x).classList.toggle('hide', x !== t); $('mb-' + x).classList.toggle('o', x !== t); });
+  if (t === 'ap') loadApprovals();
+  if (t === 'tm') loadTeam();
+  if (t === 'ad') loadAdmin();
+  if (t === 'lv') { if (!$('lvDate').value) { $('lvDate').value = B.today; $('mpDate').value = B.today; $('lvAuto').checked = true; } loadLive(); lvAuto(); }
+  if (t === 'sl' && !mTab._noLoad) loadPayroll();
+}
+
+/* ---------- file reader for employee import (Employee Master or Attendo report) ---------- */
+function bioPad(n) { return String(n).padStart(2, '0'); }
+function bioDate(str) {
+  str = String(str).trim(); let m;
+  if ((m = str.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) return m[1] + '-' + bioPad(m[2]) + '-' + bioPad(m[3]);
+  if ((m = str.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return m[3] + '-' + bioPad(m[2]) + '-' + bioPad(m[1]);   // India: day first
+  if ((m = str.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2})(?!\d)/))) return '20' + m[3] + '-' + bioPad(m[2]) + '-' + bioPad(m[1]);
+  if ((m = str.match(/^(\d{1,2})[- ]([A-Za-z]{3})[A-Za-z]*[- ,]+(\d{4})/))) { const mo = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase()) / 3 + 1; if (mo > 0) return m[3] + '-' + bioPad(mo) + '-' + bioPad(m[1]); }
+  return '';
+}
+function bioTime(str) {
+  const m = String(str).trim().match(/(?:^|[ T])(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?\s*$/) || String(str).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?/);
+  if (!m) return '';
+  let h = +m[1]; const ap = (m[3] || '').toUpperCase();
+  if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0;
+  return h < 24 ? bioPad(h) + ':' + m[2] : '';
+}
+function bioSplitText(text) {
+  return text.split(/\r?\n/).map(l => l.indexOf('\t') >= 0 ? l.split('\t') : l.indexOf(',') >= 0 ? l.split(',') : l.indexOf(';') >= 0 ? l.split(';') : l.trim().split(/\s{2,}|\s(?=\d{4}[-\/])/)).map(r => r.map(c => c.replace(/^"|"$/g, '')));
+}
+
+function loadXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; sc.onload = res; sc.onerror = () => rej(new Error('Could not load Excel tool. Check internet.')); document.head.appendChild(sc); });
+}
+/* Attendo "Daily Punch Report" and Employee Master readers */
+function bioMatrix(table) {
+  // header row: first column "Employee ID"-like, and 3+ columns that are dates
+  for (let h = 0; h < Math.min(table.length, 15); h++) {
+    const head = (table[h] || []).map(c => String(c == null ? '' : c).trim());
+    const dcols = []; head.forEach((c, i) => { const d = bioDate(c); if (d) dcols.push([i, d]); });
+    if (dcols.length < 3) continue;
+    const low = head.map(c => c.toLowerCase());
+    const ci = re => low.findIndex(c => re.test(c));
+    const idC = Math.max(0, ci(/emp.*(id|code|no)|^id$|user.*id|code/)), nmC = ci(/name/), dpC = ci(/depart/), dsC = ci(/design/);
+    const punches = [], emps = [];
+    for (let r = h + 1; r < table.length; r++) {
+      const row = (table[r] || []).map(c => String(c == null ? '' : c).trim());
+      const id = row[idC]; if (!id) continue;
+      emps.push({ id: id, name: nmC >= 0 ? row[nmC] : '', dept: dpC >= 0 ? row[dpC] : '', desig: dsC >= 0 ? row[dsC] : '' });
+      dcols.forEach(([i, d]) => {
+        String(row[i] || '').split(/\r?\n|,|;|\s{2,}|\s(?=\d{1,2}:\d{2})/).forEach(part => { const t = bioTime(part); if (t) punches.push({ mid: id, date: d, time: t }); });
+      });
+    }
+    return { punches: punches, emps: emps };
+  }
+  return null;
+}
+function empMaster(table) {
+  for (let h = 0; h < Math.min(table.length, 10); h++) {
+    const low = (table[h] || []).map(c => String(c == null ? '' : c).replace(/\*/g, '').trim().toLowerCase());
+    const ci = (...res) => { for (const re of res) { const i = low.findIndex(c => re.test(c)); if (i >= 0) return i; } return -1; };
+    // works with the Payroll "Employee Master" (Emp ID, Employee Name…) and the Attendo employee export (Code*, Employee Name*…)
+    const idC = ci(/^emp(loyee)?\s*(id|code|no\.?)$/, /^code$/, /^(employee\s*)?code$/, /^id$/, /machine/, /emp.*(id|code)/);
+    const nmC = ci(/^employee\s*name$/, /^name$/, /^(full\s*)?name/, /name/);
+    if (idC < 0 || nmC < 0) continue;
+    const dpC = ci(/^department(\s*name)?$/, /depart/), dsC = ci(/^designation(\s*name)?$/, /design/);
+    const ptC = ci(/^pay\s*type$/, /^salary\s*type$/, /pay.?type|salary.?type/);
+    const rtC = ci(/^rate/, /hourly\s*rate/);
+    const mpC = ci(/^monthly\s*pay$/, /monthly.?(pay|salary)/, /^salary$/);
+    const phC = ci(/^mobile\s*(no|number)$/, /mobile\s*(no|number)/, /^(phone|whatsapp)/, /^mobile$/);
+    const stC = ci(/^status$/);
+    const out = [];
+    for (let r = h + 1; r < table.length; r++) {
+      const row = (table[r] || []).map(c => String(c == null ? '' : c).trim()), g = i => i >= 0 ? (row[i] || '') : '';
+      if (!g(idC) || !g(nmC)) continue;
+      const pt = g(ptC), sal = g(mpC), hourly = /hour/i.test(pt);
+      out.push({ id: g(idC), name: g(nmC), dept: g(dpC), desig: g(dsC), payType: pt,
+        rate: g(rtC) || (hourly ? sal : ''),                 // Attendo: "Salary" is the hourly rate for hourly staff
+        monthly: rtC >= 0 ? sal : (hourly ? '' : sal),       // …and the monthly salary for monthly staff
+        phone: g(phC), status: g(stC) });
+    }
+    return out;
+  }
+  return [];
+}
+
+async function readTable(f) {
+  if (/\.(xlsx?|xlsm)$/i.test(f.name)) {
+    await loadXLSX();
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+    let t = []; wb.SheetNames.forEach(n => t = t.concat(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm:ss', defval: '' })));
+    return t;
+  }
+  return bioSplitText(await f.text());
+}
+async function importEmpFile() {
+  const f = $('empFile').files[0]; if (!f) return toast('Choose the file first');
+  busy(true, 'Reading file…');
+  try {
+    const table = await readTable(f);
+    let list = empMaster(table);
+    if (!list.length) { const mx = bioMatrix(table); if (mx) list = mx.emps; }
+    if (!list.length) throw new Error('Could not find the ID column (Emp ID / Code) and the Employee Name column in this file.');
+    busy(false);
+    if (!confirm(list.length + ' employees found. Add new ones and update Department / Designation / Pay type / Rate / Mobile of existing ones?')) return;
+    busy(true, 'Saving employees…');
+    const r = await call('importEmployees', T, list);
+    $('empOut').textContent = '✅ ' + r.msg; toast(r.msg, 5000); loadAdmin();
+  } catch (e) { toast(e.message, 7000); $('empOut').textContent = e.message; }
+  finally { busy(false); $('empFile').value = ''; }
+}
+/* Attendo-style "Daily Punch Report" Excel */
+async function exportAttendo() {
+  const from = $('exFrom').value, to = $('exTo').value;
+  busy(true, 'Preparing Daily Punch Report…');
+  try {
+    await loadXLSX();
+    const d = await call('exportPunchMatrix', T, from, to);
+    const ws = XLSX.utils.aoa_to_sheet([d.head].concat(d.rows));
+    ws['!cols'] = [{ wch: 12 }, { wch: 24 }, { wch: 15 }, { wch: 15 }].concat(d.head.slice(4).map(() => ({ wch: 13 })));
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Daily Punch Report');
+    XLSX.writeFile(wb, 'daily_punch_report_' + from + '_to_' + to + '.xlsx');
+    toast('✓ Daily Punch Report downloaded');
+  } catch (e) { toast(e.message, 6000); } finally { busy(false); }
+}
+function exportPrompt() { tab('team'); mTab('ad'); setTimeout(() => $('exFrom').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
+async function exportExcel() {
+  const from = $('exFrom').value, to = $('exTo').value;
+  busy(true, 'Preparing Excel…');
+  try {
+    await loadXLSX();
+    const d = await call('exportData', T, from, to);
+    const wb = XLSX.utils.book_new();
+    const add = (rows, name, cols) => { const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'No data' }]); if (cols) ws['!cols'] = cols.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
+    add(d.summary.map(x => ({ 'Emp ID': x.EmpID, 'Name': x.Name, 'Mobile': x.Mobile, 'Full days': x.Full, 'Half days': x.Half, 'Short days': x.Short, 'Missing punch': x.Missing, 'Absent': x.Absent, 'Leave/WFH': x.Leave, 'Off/Holiday': x.Off, 'Late': x.Late, 'Worked hours': x.Hours })), 'Summary', [10, 22, 13, 10, 10, 10, 13, 8, 10, 11, 6, 13]);
+    add(d.daily.map(x => ({ 'Date': x.Date, 'Emp ID': x.EmpID, 'Name': x.Name, 'Day': x.Day, 'Status': x.Status, 'First IN': x.FirstIn, 'Last OUT': x.LastOut, 'Worked': x.Hours, 'Punches': x.Count, 'All punches': x.Punches })), 'Daily In-Out', [11, 10, 22, 13, 24, 9, 9, 8, 8, 40]);
+    if (d.salary && d.salary.length) add(d.salary.map(x => ({ 'Month': x.Month, 'Emp ID': x.EmpID, 'Name': x.Name, 'Type': x.Type, 'Rate': x.Rate, 'Present': x.Present, 'Half days': x.HalfDays, 'Absent': x.Absent, 'Worked': x.Worked, 'OT': x.OT, 'Short hrs': x.ShortHrs, 'Earned': x.Earned, 'Deductions': x.Deductions, 'OT pay': x.OTPay, 'Net pay': x.NetPay })), 'Salary', [9, 10, 22, 9, 8, 8, 9, 7, 8, 7, 9, 10, 11, 8, 10]);
+    XLSX.writeFile(wb, 'Attendance ' + from + ' to ' + to + '.xlsx');
+    toast('✓ Excel downloaded');
+  } catch (e) { toast(e.message, 6000); } finally { busy(false); }
+}
+
+/* ---------- salary ---------- */
+const rs = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+/* ---------- PAYROLL (same rules as the Payroll Google Sheet) ---------- */
+/* opens Manager → Payroll with a ready filter (and optionally downloads an Excel) */
+async function goPayroll(view, excel, grid) {
+  tab('team'); mTab._noLoad = true; mTab('sl'); mTab._noLoad = false;
+  $('prView').value = view;
+  if (view === 'Missing Punch') { $('prSort').value = 'Department'; }
+  await loadPayroll();
+  if (excel) prExcel(excel);
+  if (grid) prGrid();
+}
+const PRC = { 'On Time': '#c8e6c9', 'Late': '#ffcc80', 'Miss Punch': '#ce93d8', 'Leave': '#ef9a9a', 'Weekly Off': '#e0e0e0' };
+let PR = null;
+function prF() { return { dept: $('prDept').value, desig: $('prDes').value, cat: $('prCat').value, sort: $('prSort').value, order: $('prOrder').value, view: $('prView').value }; }
+function prView(v) { $('prView').value = v; loadPayroll(); }
+async function loadPayroll() {
+  const d = await run(call('payrollData', T, $('prMonth').value || '', prF()), 'Calculating payroll…');
+  PR = d;
+  const keep = (id, list) => { const v = $(id).value || 'All'; $(id).innerHTML = ['All'].concat(list).map(x => `<option>${esc(x)}</option>`).join(''); $(id).value = list.includes(v) ? v : 'All'; };
+  $('prMonth').innerHTML = d.months.map(m => `<option value="${m.mk}">${m.label}</option>`).join(''); $('prMonth').value = d.mk;
+  keep('prDept', d.depts); keep('prDes', d.desigs);
+  $('prInfo').textContent = d.info + (d.notInMaster.length ? ' · ⚠ Not in Employee Master (using app salary): ' + d.notInMaster.length : '');
+  const k = d.kpi, tile = (t, v, c) => `<div class="prKi" style="--c:${c}"><span>${t}</span><b>${v}</b></div>`;
+  $('prKpi').innerHTML = tile('👥 Employees', k.emp, '#1565c0') + tile('✅ Avg Attendance', k.att, '#2e7d32') + tile('🏖 Total Leaves', k.leaves, '#c62828') +
+    tile('⏰ Late Marks', k.late, '#ef6c00') + tile('⚠ Miss Punch', k.miss, '#6a1b9a') + tile('⏳ Overtime Hrs', k.ot, '#00838f') + tile('💰 Total Gross Pay', rs(k.gross), '#37474f') +
+    tile('🏦 PF (Emp / Er)', rs(k.pf) + ' / ' + rs(k.pfEr), '#283593') + tile('🏥 ESIC (Emp / Er)', rs(k.esic) + ' / ' + rs(k.esicEr), '#00695c') + tile('✅ Total Net Pay', rs(k.net), '#1b5e20');
+  const n2 = x => x === '' ? '' : (Math.round(x * 100) / 100);
+  let tot = { days: 0, present: 0, paid: 0, leave: 0, miss: 0, hrs: 0, ot: 0, basic: 0, gross: 0 };
+  $('prTable').innerHTML = '<thead><tr>' + ['Month', 'Emp ID', 'Employee Name', 'Department', 'Designation', 'Category', 'Duty Hrs', 'Total Days', 'Present Days', 'Paid Days', 'Leaves (Absent)', 'Miss Punch', 'Total Worked Hrs', 'Overtime Hrs', 'Basic Payment', 'Gross Pay', 'PF', 'ESIC', 'Net Pay']
+    .map((h, i) => `<th${i >= 14 ? ' class="g"' : ''}>${h}</th>`).join('') + '</tr></thead><tbody>' +
+    d.rows.map((r, i) => {
+      tot.days += r.days; tot.present += r.present; tot.paid += +r.paidDays || 0; tot.leave += r.leave; tot.miss += r.miss; tot.hrs += r.hrs; tot.ot += r.ot; tot.basic += r.basic; tot.gross += r.final; tot.pf = (tot.pf || 0) + r.pfEmp; tot.esic = (tot.esic || 0) + r.esicEmp; tot.net = (tot.net || 0) + r.net;
+      return `<tr class="${r.present === 0 ? 'zero' : ''}" onclick="prEmp('${esc(r.id)}')"><td>${esc(r.month)}</td><td>${esc(r.id)}</td><td style="text-align:left;color:${r.esic ? '#0d47a1' : '#333'};font-weight:${r.esic ? 700 : 400}">${esc(r.name)}</td><td>${esc(r.dept)}</td><td>${esc(r.des)}</td><td style="font-size:11px">${esc(String(r.cat).replace('Monthly Paid With Weekly Off', 'Monthly + WO'))}</td><td>${r.duty}</td><td>${r.days}</td><td>${r.present}</td>` +
+        `<td style="${r.paidDays !== '' ? 'background:#e8f5e9' : ''}">${r.paidDays}</td><td style="${r.leave > 0 ? 'background:' + PRC.Leave : ''}">${r.leave}</td><td style="${r.miss > 0 ? 'background:' + PRC['Miss Punch'] : ''}">${r.miss}</td>` +
+        `<td style="${r.src === 'Wage Excel' ? 'background:#e1f5fe' : ''}">${n2(r.hrs).toFixed ? n2(r.hrs).toFixed(2) : r.hrs}</td><td style="${r.ot > 0 ? 'background:' + PRC.Late : ''}">${Number(r.ot).toFixed(2)}</td><td>${Number(r.basic).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</td><td style="font-weight:700;${r.grossPay === '' ? 'background:#fff3e0' : ''}">${rs(Math.round(r.final))}</td><td>${r.pfEmp ? rs(r.pfEmp) : '-'}</td><td>${r.esicEmp ? rs(r.esicEmp) : '-'}</td><td style="font-weight:700;color:#1b5e20">${rs(r.net)}</td></tr>`;
+    }).join('') +
+    `</tbody><tfoot><tr><td>TOTAL</td><td></td><td></td><td></td><td></td><td></td><td></td><td>${tot.days}</td><td>${tot.present}</td><td>${tot.paid}</td><td>${tot.leave}</td><td>${tot.miss}</td><td>${tot.hrs.toFixed(2)}</td><td>${tot.ot.toFixed(2)}</td><td>${Math.round(tot.basic).toLocaleString('en-IN')}</td><td>${rs(Math.round(tot.gross))}</td><td>${rs(tot.pf || 0)}</td><td>${rs(tot.esic || 0)}</td><td>${rs(tot.net || 0)}</td></tr></tfoot>`;
+  if (!d.rows.length) $('prTable').innerHTML = '<tr><td style="padding:20px">No data for selected filters</td></tr>';
+  $('prEmp').classList.add('hide');
+}
+async function prEmp(id) {
+  const r = await run(call('payrollEmployee', T, $('prMonth').value, id));
+  const tile = (t, v, c) => `<div class="prKi" style="--c:${c}"><span>${t}</span><b>${v}</b></div>`;
+  $('prEmp').classList.remove('hide');
+  $('prEmp').innerHTML = `<div class="row" style="align-items:center"><h3 style="margin:0">👤 ${esc(r.id)} · ${esc(r.name)}</h3><button class="g" style="flex:0;white-space:nowrap" onclick="prExcel('employee','${esc(r.id)}')">⬇ Employee Excel</button><button class="o" style="flex:0" onclick="$('prEmp').classList.add('hide')">✕</button></div>
+    <div class="muted">${esc(r.dept)} · ${esc(r.des)} · Duty ${r.duty} hrs · <b>${esc(r.cat)}</b> (rate ${rs(r.rate)})${r.esic ? ' · ESIC-PF ✔' : ''}${r.uan ? ' · UAN ' + esc(r.uan) : ''}${r.esi ? ' · ESI ' + esc(r.esi) : ''} · Hrs source: ${esc(r.src)}</div>
+    <div class="prK" style="margin:10px 0">${tile('✅ Present Days', r.present, '#2e7d32') + tile('📗 Paid Days', r.paidDays === '' ? '-' : r.paidDays, '#558b2f') + tile('🏖 Leaves', r.leave, '#c62828') + tile('⚠ Miss Punch', r.miss, '#6a1b9a') +
+      tile('⏱ Worked Hrs', r.hrs, '#37474f') + tile('⏳ Overtime', r.ot, '#00838f') + tile('💵 Basic', rs(r.basic), '#1565c0') + tile('💰 Gross', rs(Math.round(r.final)), '#ef6c00') + tile('🏦 PF', rs(r.pfEmp), '#283593') + tile('🏥 ESIC', rs(r.esicEmp), '#00695c') + tile('✅ Net Pay', rs(r.net), '#1b5e20')}</div>
+    <div style="overflow:auto;max-height:60vh"><table class="prT"><thead><tr>${['Date', 'Day', 'In', 'Out', 'Punches', 'All Punches', 'Worked', 'Duty', 'Extra/Short', 'Late', 'Late By', 'Duty Status', 'Status'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
+    r.daysList.map(x => `<tr style="background:${PRC[x.status] || '#fff'}"><td>${x.date.split('-').reverse().join('-')}</td><td>${x.day}</td><td>${x.in}</td><td>${x.out}</td><td>${x.count}</td><td style="font-size:11px">${esc(x.punches)}</td><td>${Number(x.hrs).toFixed(2)}</td><td>${x.duty}</td><td style="color:${x.extra !== '' && x.extra < 0 ? '#c62828' : '#1b5e20'}">${x.extra}</td><td>${x.late}</td><td>${x.lateBy}</td><td>${x.dutyStatus}</td><td>${x.status}</td></tr>`).join('') + '</tbody></table></div>';
+  $('prEmp').scrollIntoView({ behavior: 'smooth' });
+}
+async function prGrid() {
+  const g = await run(call('payrollGrid', T, $('prMonth').value), 'Building Punch In / Out sheet…');
+  const H = g.vals[0], n = H.length;
+  $('prGridC').classList.remove('hide');
+  $('prGridC').innerHTML = `<div class="row" style="align-items:center;margin-bottom:8px"><h3 style="margin:0">📅 Punch In / Out · ${esc(g.label)}</h3><input id="gridQ" placeholder="🔍 Search name / ID" oninput="gridFilter()" style="margin:0;max-width:220px"><button class="g" style="flex:0;white-space:nowrap" onclick="prExcel('month')">⬇ Excel</button><button class="o" style="flex:0" onclick="$('prGridC').classList.add('hide')">✕</button></div>
+    <div class="legend" style="margin-bottom:6px"><span class="lg" style="background:#c8e6c9">On Time</span><span class="lg" style="background:#ffcc80">Late</span><span class="lg" style="background:#ce93d8">Miss Punch</span><span class="lg" style="background:#ef9a9a">Leave (A)</span><span class="lg" style="background:#e0e0e0">Weekly Off (WO)</span></div>
+    <div style="overflow:auto;max-height:75vh"><table class="grid"><thead><tr>${H.map((h, i) => `<th class="${i < 2 ? 'fz' + i : ''}">${esc(h).replace('\n', '<br>')}</th>`).join('')}</tr></thead><tbody>` +
+    g.vals.slice(1).map((r, ri) => `<tr data-q="${esc((r[0] + ' ' + r[1]).toLowerCase())}">` + r.map((c, i) => `<td class="${i < 2 ? 'fz' + i : ''}${i > 0 && i < 4 ? ' l' : ''}" style="background:${g.bgs[ri + 1][i]}">${esc(c).split('\n').join('<br>')}</td>`).join('') + '</tr>').join('') +
+    '</tbody></table></div>';
+  $('prGridC').scrollIntoView({ behavior: 'smooth' });
+}
+function gridFilter() { const q = $('gridQ').value.toLowerCase(); document.querySelectorAll('#prGridC tbody tr').forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); }
+/* ---------- LIVE dashboard ---------- */
+let LV = null, LVTAB = 'daily', LVTIMER = null;
+const LVC = { 'Present': '#c8e6c9', 'Late': '#ffcc80', 'Half Day': '#ffe0b2', 'Incomplete': '#ce93d8', 'Absent': '#ef9a9a', 'Not in yet': '#eceff1' };
+let LVE = null;   // one employee's month (employee-wise view)
+async function loadLive(silent) {
+  try {
+    const emp = $('lvEmp').value;
+    if (emp) {
+      const p = call('liveEmployee', T, emp, ($('lvDate').value || B.today).slice(0, 7));
+      LVE = silent ? await p : await run(p, 'Loading…');
+      if (!LV) LV = await call('liveData', T, $('lvDate').value);
+    } else {
+      LVE = null;
+      const p = call('liveData', T, $('lvDate').value);
+      LV = silent ? await p : await run(p, 'Loading…');
+    }
+    renderLive();
+  } catch (e) { if (silent) $('lvInfo').textContent = '⚠ ' + e.message; }
+}
+function lvTab(t) { LVTAB = t; ['daily','logs','audit','emp'].forEach(x => $('lvt-' + x).classList.toggle('o', x !== t)); renderLive(); }
+function lvAuto() { lvStop(); if ($('lvAuto').checked) LVTIMER = setInterval(() => { if (!document.hidden) loadLive(true); }, 15000); }
+function lvStop() { if (LVTIMER) { clearInterval(LVTIMER); LVTIMER = null; } const c = $('lvAuto'); if (c && c.checked && LVTIMER === null && !$('m-lv').classList.contains('hide')) {} }
+function lvRows() {
+  if (LVE) return { head: ['Date', 'Day', 'FirstIn', 'LastOut', 'TotalHours', 'AttendanceStatus', 'Punches'],
+    rows: LVE.days.filter(d => !($('lvQ').value) || JSON.stringify(d).toLowerCase().includes($('lvQ').value.toLowerCase())).map(d => [d.Date, d.Day, d.FirstIn, d.LastOut, d.TotalHours, d.AttendanceStatus, d.Punches]) };
+  if (!LV) return { head: [], rows: [] };
+  const q = ($('lvQ').value || '').toLowerCase(), m = o => !q || JSON.stringify(o).toLowerCase().includes(q);
+  if (LVTAB === 'daily') return { head: ['Date', 'EmpID', 'Machine ID', 'Name', 'Department', 'FirstIn', 'LastOut', 'TotalHours', 'AttendanceStatus', 'Punches'],
+    rows: LV.daily.filter(m).map(d => [d.Date, d.EmpID, d.MachineID, d.Name, d.Department, d.FirstIn, d.LastOut, d.TotalHours, d.AttendanceStatus, d.Punches]) };
+  if (LVTAB === 'logs') return { head: ['Time', 'EmpID', 'Name', 'Source', 'Device / By', 'Note', ''], rows: LV.logs.filter(m).map(l => [l.Time, l.EmpID, l.Name, l.Source, l.By, l.Note, '🗑']) };
+  if (LVTAB === 'audit') return { head: ['Timestamp', 'EmpID', 'Name', 'PunchType', 'DeviceID', 'Source', 'Status', 'Note'], rows: LV.audit.filter(m).map(a => [a.Timestamp, a.EmpID, a.Name, a.PunchType, a.DeviceID, a.Source, a.Status, a.Note]) };
+  return { head: ['EmpID', 'Machine ID', 'Name', 'Department', 'Designation', 'ShiftStart', 'Status', 'Pay Category', 'ESIC-PF', 'Mobile'],
+    rows: LV.employees.filter(m).map(e => [e.EmpID, e.MachineID, e.Name, e.Department, e.Designation, e.ShiftStart, e.Status, e.PayCategory, e.ESIC_PF, e.Phone]) };
+}
+function renderLive() {
+  if (!LV && !LVE) return;
+  const tile = (n, l, c) => `<div class="kpi ${c || ''}"><b>${n}</b><span>${l}</span></div>`;
+  if (LV) { const cur = $('lvEmp').value; $('lvEmp').innerHTML = '<option value="">👥 All employees</option>' + LV.employees.filter(e => e.Status === 'Active').map(e => `<option value="${esc(e.EmpID)}">${esc(e.Name)} (${esc(e.MachineID || e.EmpID)})</option>`).join(''); $('lvEmp').value = cur; }
+  $('lvTabs').classList.toggle('hide', !!LVE);
+  if (LVE) {
+    const k = LVE.kpi, td = LVE.today;
+    $('lvKpi').innerHTML = tile(td ? esc(td.AttendanceStatus) : '—', 'Today' + (td && td.FirstIn ? ' · in ' + td.FirstIn : ''), td && /Present|Late/.test(td.AttendanceStatus) ? 'g' : 'r') +
+      tile(k.present, 'Present', 'g') + tile(k.late, 'Late', 'y') + tile(k.half, 'Half Day', 'o') + tile(k.incomplete, 'Incomplete', 'p') + tile(k.absent, 'Absent', 'r') + tile(k.hours, 'Hours this month', 'b');
+    $('lvInfo').innerHTML = '<b>' + esc(LVE.emp.Name) + '</b> (' + esc(LVE.emp.MachineID || LVE.emp.EmpID) + ') · ' + esc(LVE.emp.Department) + ' · ' + esc(LVE.ym) + ' · Updated ' + LVE.generated + ($('lvAuto').checked ? ' · auto-refresh ON' : '');
+    const t = lvRows();
+    $('lvTable').innerHTML = '<thead><tr>' + t.head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+      (t.rows.map(r => `<tr style="cursor:default;background:${LVC[r[5]] || (/^Weekly Off/.test(r[5]) ? '#e0e0e0' : '')}">` + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') || '<tr><td colspan="7" style="padding:16px">Nothing to show</td></tr>') + '</tbody>';
+    return;
+  }
+  const k = LV.kpi;
+  $('lvKpi').innerHTML = tile(k.total, 'Staff') + tile(k.present, 'Present', 'g') + tile(k.late, 'Late', 'y') + tile(k.half, 'Half Day', 'o') + tile(k.incomplete, 'Incomplete (inside / miss)', 'p') + tile(k.notIn, LV.date === B.today ? 'Not in yet' : 'Absent', 'r');
+  $('lvInfo').textContent = 'Updated ' + LV.generated + (LV.face ? ' · 📷 last face punch ' + LV.face.name + ' ' + LV.face.type + ' ' + LV.face.time + ' (' + LV.face.site + ')' : '') + ' · ' + LV.logs.length + ' punches on ' + LV.date + ($('lvAuto').checked ? ' · auto-refresh ON' : '') + ' · Pick a name above for that person\'s month, live';
+  $('mpList').innerHTML = LV.employees.map(e => `<option value="${esc(e.EmpID)}">${esc(e.Name)} (${esc(e.MachineID || e.EmpID)})</option>`).join('');
+  const t = lvRows();
+  $('lvTable').innerHTML = '<thead><tr>' + t.head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
+    (t.rows.map((r, i) => {
+      const st = LVTAB === 'daily' ? r[8] : '', bg = LVC[st] || '';
+      return `<tr style="cursor:default${bg ? ';background:' + bg : ''}">` + r.map((c, j) => LVTAB === 'logs' && j === 6
+        ? `<td><button class="r" style="padding:4px 8px;font-size:12px" onclick="delPunch('${esc(r[1])}','${esc(r[0])}','${esc(r[2])}')">🗑</button></td>`
+        : `<td style="${j === 3 && LVTAB === 'daily' || j === 2 && LVTAB !== 'daily' ? 'text-align:left' : ''}">${esc(c)}</td>`).join('') + '</tr>';
+    }).join('') || `<tr><td colspan="${t.head.length}" style="padding:16px">Nothing to show</td></tr>`) + '</tbody>';
+}
+function lvCsv() {
+  const t = lvRows(), cell = v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = [t.head.filter(Boolean)].concat(t.rows.map(r => !LVE && LVTAB === 'logs' ? r.slice(0, 6) : r)).map(r => r.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = LVE ? 'Attendance_' + LVE.emp.Name.replace(/\W+/g, '_') + '_' + LVE.ym + '.csv' : { daily: 'Daily_Attendance', logs: 'Raw_Logs', audit: 'Audit_Log', emp: 'Employee_Master' }[LVTAB] + '_' + (LV ? LV.date : '') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 500);
+}
+async function manualPunch() {
+  const r = await run(call('adminPunch', T, $('mpEmp').value.trim(), $('mpDate').value, $('mpTime').value, $('mpType').value, $('mpNote').value));
+  toast('✓ ' + r, 5000); $('mpNote').value = ''; loadLive(true);
+}
+async function delPunch(empId, time, name) {
+  const note = prompt('Delete punch ' + time + ' of ' + name + '?\n\nReason (saved for audit):'); if (!note) return;
+  toast(await run(call('adminDeletePunch', T, empId, $('lvDate').value, time, note)), 5000); loadLive(true);
+}
+function dlB64(name, b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+async function prExcel(kind, id) {
+  const r = await run(call('payrollExcel', T, kind, $('prMonth').value, prF(), id || ''), 'Making Excel… (10–20 sec)');
+  dlB64(r.name, r.b64); toast('✓ ' + r.name + ' downloaded');
+}
+function pcForm() {   // Hourly Paid → show hourly rate, else monthly salary
+  const v = $('edPC').value; if (v) { $('edST').value = v === 'Hourly Paid' ? 'HOURLY' : 'MONTHLY'; stForm(); }
+}
+function stForm() { const h = $('edST').value === 'HOURLY'; $('edHRw').classList.toggle('hide', !h); $('edMSw').classList.toggle('hide', h); }
+/* ---------- clock ---------- */
+setInterval(() => { const d = new Date(); $('clock').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }, 1000);
+
+function fixMissing(d) { tab('req'); $('rType').value = 'Missed Punch'; reqForm(); $('rFrom').value = d; $('rReason').value = 'Forgot to punch'; $('rT1').focus(); }
+
+/* =====================================================================
+ *  FACE CAMERA (manager / admin only)
+ *  The face is read inside this browser. Only 128 numbers go to the server, never a photo.
+ * ===================================================================== */
+const FA = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
+let FC = { run: 0, mode: 'att', stream: null, data: null, dataAt: 0, lib: null, tr: null, hold: 0, cool: {}, reg: null, ptab: 'no', facing: 'user', wake: null, sound: null };
+try { FC.facing = localStorage.getItem('face_att_facing') || 'user'; } catch (e) {}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function isMgr() { return !!B && ['manager', 'admin'].includes(B.me.Role); }
+function camSay(cls, title, sub) { $('cam').classList.remove('see', 'ok', 'bad', 'inf'); if (cls) $('cam').classList.add(cls); if ($('fcT')._v !== title) { $('fcT')._v = title; $('fcT').textContent = title; } if ($('fcS')._v !== (sub || '')) { $('fcS')._v = sub || ''; $('fcS').textContent = sub || ''; } }
+function beep(good) {
+  try {
+    const c = FC.sound = FC.sound || new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = good ? 1040 : 260; g.gain.setValueAtTime(.18, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + (good ? .22 : .4));
+    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .45);
+  } catch (e) {}
+}
+
+/* ---------- open / close ---------- */
+async function faceOpen() {
+  if (!isMgr()) return;
+  renderQ();
+  await camStart();
+}
+async function faceLoad(force) {   // people + saved face numbers, refreshed every 10 minutes
+  if (FC.data && !force && Date.now() - FC.dataAt < 600000) return;
+  FC.data = await call('faceData', T); FC.dataAt = Date.now();
+  const keep = $('fcSite').value || (() => { try { return localStorage.getItem('face_att_site'); } catch (e) { return ''; } })() || '';
+  $('fcSite').innerHTML = FC.data.sites.map(x => `<option>${esc(x)}</option>`).join('') || '<option value="">Camera</option>';
+  if (FC.data.sites.includes(keep)) $('fcSite').value = keep;
+  $('fcSiteRow').classList.toggle('hide', FC.mode !== 'att' || FC.data.settings.needSite);
+  $('fcEmpList').innerHTML = FC.data.people.map(p => `<option value="${esc(p.id)} · ${esc(p.name)}">`).join('');
+  regList();
+}
+function faceLib() {   // face program + 3 models (about 13 MB, only the first time; then kept on the phone)
+  if (FC.lib) return FC.lib;
+  FC.lib = (async () => {
+    if (!window.faceapi) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = FA + 'dist/face-api.js'; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('Could not load the face program. Check internet. / इंटरनेट जाँचें')); }; document.head.appendChild(s); });
+    try { await faceapi.tf.setBackend('webgl'); } catch (e) {}
+    await faceapi.tf.ready();
+    await Promise.all(['ssdMobilenetv1', 'faceLandmark68Net', 'faceRecognitionNet'].map(n => faceapi.nets[n].loadFromUri(FA + 'model/')));
+  })();
+  FC.lib.catch(() => { FC.lib = null; });
+  return FC.lib;
+}
+async function camStart() {
+  camStop(); const run = ++FC.run;
+  $('fcGo').classList.add('hide');
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('This browser cannot open the camera. Use Chrome or Safari with the https:// link.');
+    camSay('', 'Starting camera… / कैमरा खुल रहा है…');
+    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: FC.facing, width: { ideal: 640 }, height: { ideal: 480 } } });
+    if (run !== FC.run) { st.getTracks().forEach(t => t.stop()); return; }
+    FC.stream = st; const v = $('fcVideo'); v.srcObject = st; v.classList.toggle('mir', FC.facing === 'user'); await v.play().catch(() => {});
+    st.getVideoTracks()[0].onended = () => { if (run === FC.run) camFail('Camera stopped / कैमरा बंद हो गया'); };
+    camSay('', 'Loading face program… / लोड हो रहा है…', 'The first time takes up to a minute / पहली बार थोड़ा समय लगेगा');
+    await Promise.all([faceLib(), faceLoad()]);
+    if (run !== FC.run) return;
+    try { FC.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+    FC.tr = null; FC.hold = 0;
+    camLoop(run);
+  } catch (e) {
+    if (run !== FC.run) return;
+    camFail(/NotAllowed|Permission/i.test(e.name + e.message) ? 'Allow the camera for this page in the browser settings. / कैमरे की अनुमति दें' : /NotFound|Overconstrained/i.test(e.name) ? 'No camera found on this device. / कैमरा नहीं मिला' : /NotReadable/i.test(e.name) ? 'Another app is using the camera. Close it. / कैमरा दूसरी ऐप में चल रहा है' : e.message);
+  }
+}
+function camFail(m) { camStop(); camSay('bad', m); $('fcGo').classList.remove('hide'); $('fcGo').querySelector('button').textContent = '📷 Start camera again / फिर से चालू करें'; toast(m, 7000); }
+function camStop() {
+  FC.run++; if (FC.stream) FC.stream.getTracks().forEach(t => t.stop()); FC.stream = null; FC.tr = null; FC.reg = null;
+  if (FC.wake) { FC.wake.release().catch(() => {}); FC.wake = null; }
+  if ($('cam').classList.contains('full')) camFull();
+}
+function camFlip() { const f = $('cam').classList.contains('full'), r = FC.reg; FC.facing = FC.facing === 'user' ? 'environment' : 'user'; try { localStorage.setItem('face_att_facing', FC.facing); } catch (e) {} camStart(); if (f) camFull(); if (r) regBegin(r.p); }
+function camFull() {
+  const on = $('cam').classList.toggle('full');
+  try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) $('cam').classList.remove('full'); });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && FC.stream) { if (FC.stream.getVideoTracks()[0].readyState === 'ended') return camStart(); try { FC.wake = await navigator.wakeLock.request('screen'); } catch (e) {} } });
+function fcMode(m) {
+  FC.mode = m; FC.tr = null; FC.reg = null; FC.hold = 0;
+  ['att', 'reg'].forEach(x => $('fc-' + x).classList.toggle('o', x !== m));
+  $('fcSiteRow').classList.toggle('hide', m !== 'att' || !!(FC.data && FC.data.settings.needSite)); $('fcRegRow').classList.toggle('hide', m !== 'reg');
+  $('fcRecent').classList.toggle('hide', m !== 'att'); $('fcPeople').classList.toggle('hide', m !== 'reg');
+}
+
+/* ---------- read one frame ---------- */
+let FCV = null;
+async function readFace() {
+  const v = $('fcVideo'); if (!v.videoWidth) return { n: 0 };
+  FCV = FCV || document.createElement('canvas');
+  const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight)); FCV.width = Math.round(v.videoWidth * k); FCV.height = Math.round(v.videoHeight * k);
+  const cx = FCV.getContext('2d', { willReadFrequently: true }); cx.drawImage(v, 0, 0, FCV.width, FCV.height);   // freeze the frame
+  const l = await faceapi.detectAllFaces(FCV, new faceapi.SsdMobilenetv1Options({ minConfidence: .6, maxResults: 4 })).withFaceLandmarks();
+  if (!l.length) return { n: 0 };
+  l.sort((a, b) => b.detection.box.area - a.detection.box.area);
+  const f = l[0], b = f.detection.box;
+  if (l[1] && l[1].detection.box.area > b.area * .55) return { n: 2 };
+  if (b.width < Math.min(FCV.width, FCV.height) * .2) return { n: 1, far: true };
+  // head turn: where the nose is between the two sides of the face. A flat photo hardly changes this, a real head does.
+  const p = f.landmarks.positions, yaw = (p[30].x - (p[0].x + p[16].x) / 2) / Math.hypot(p[16].x - p[0].x, p[16].y - p[0].y);
+  const x0 = Math.max(0, b.x | 0), y0 = Math.max(0, b.y | 0), px = cx.getImageData(x0, y0, Math.max(1, Math.min(b.width, FCV.width - x0) | 0), Math.max(1, Math.min(b.height, FCV.height - y0) | 0)).data;
+  let lum = 0, c = 0; for (let i = 0; i < px.length; i += 64) { lum += px[i] * .3 + px[i + 1] * .59 + px[i + 2] * .11; c++; }
+  const crop = (await faceapi.extractFaces(FCV, [f.alignedRect]))[0], d = await faceapi.computeFaceDescriptor(crop);
+  return { n: 1, yaw: yaw, lum: lum / c, d: Array.from(d, x => x * 1000) };
+}
+function sDist(a, b) { let t = 0; for (let i = 0; i < 128; i++) { const x = a[i] - b[i]; t += x * x; } return Math.sqrt(t) / 1000; }
+function matchFace(d) {   // same rule as the server: average of the two nearest samples
+  const o = { p: null, dist: 9, second: 9 };
+  FC.data.people.forEach(p => { if (!p.s.length) return; const l = p.s.map(s => sDist(s, d)).sort((a, b) => a - b), x = l.length > 1 ? (l[0] + l[1]) / 2 : l[0]; if (x < o.dist) { o.second = o.dist; o.dist = x; o.p = p; } else if (x < o.second) o.second = x; });
+  return o;
+}
+async function camLoop(run) {
+  let errs = 0;
+  while (run === FC.run) {
+    if (document.hidden || Date.now() < FC.hold) { await wait(150); continue; }
+    try {
+      const f = await readFace(); if (run !== FC.run) return;
+      if (Date.now() >= FC.hold) { if (FC.mode === 'att') attFrame(f); else await regFrame(f); }
+      if (FC.mode === 'att' && Date.now() - FC.dataAt > 600000) { FC.dataAt = Date.now() - 540000; faceLoad(true).catch(() => {}); }
+      errs = 0;
+    } catch (e) { if (++errs > 5) { if (run === FC.run) camFail('Face program stopped: ' + e.message); return; } await wait(300); }
+    await wait(30);
+  }
+}
+
+/* ---------- attendance ---------- */
+function attFrame(f) {
+  const S = FC.data.settings, now = Date.now();
+  if (FC.tr && now - FC.tr.at > 2500) FC.tr = null;
+  if (!FC.data.people.some(p => p.s.length)) return camSay('inf', 'No faces registered yet / अभी कोई चेहरा रजिस्टर नहीं', 'Open “Register face” first / पहले चेहरा रजिस्टर करें');
+  if (!f.n) return camSay('', 'Look at the camera / कैमरे में देखें');
+  if (f.n > 1) { FC.tr = null; return camSay('bad', 'One person at a time / एक-एक करके आएँ'); }
+  if (f.far) return camSay('see', 'Come closer / पास आएँ');
+  const m = matchFace(f.d), turned = Math.abs(f.yaw) > .13, same = FC.tr && m.p && FC.tr.p.id === m.p.id;
+  const good = m.p && m.dist <= S.max && m.second - m.dist >= S.margin;
+  if (!good && !(same && turned && m.dist <= S.max + .1)) {
+    if (FC.tr && FC.tr.p) FC.tr = null;
+    FC.unk = (now - (FC.unkAt || 0) < 2500 ? FC.unk || 0 : 0) + 1; FC.unkAt = now;
+    if (FC.unk >= 6) { FC.unk = 0; beep(false); FC.hold = now + 1800; return camSay('bad', 'Face not recognised / चेहरा पहचाना नहीं गया', 'Not registered, or the light is poor / रजिस्टर नहीं है या रोशनी कम है'); }
+    return camSay('see', 'Checking… / जाँच रहे हैं…', f.lum < 55 ? 'Too dark, come into the light / रोशनी में आएँ' : '');
+  }
+  FC.unk = 0;
+  if (!same) FC.tr = { p: m.p, n: 0, sum: new Array(128).fill(0), lo: f.yaw, hi: f.yaw };
+  const t = FC.tr; t.at = now; t.lo = Math.min(t.lo, f.yaw); t.hi = Math.max(t.hi, f.yaw);
+  if (good) { t.n++; for (let i = 0; i < 128; i++) t.sum[i] += f.d[i]; }
+  const last = FC.cool[t.p.id];
+  if (last && now - last.t < S.gapMin * 60000) { if (t.n < 2) return; FC.hold = now + 1500; FC.tr = null; return camSay('inf', t.p.name, 'Already punched at ' + last.hm + ' / पंच हो चुका है'); }
+  if (t.n < 3) return camSay('see', 'Checking… / जाँच रहे हैं…');
+  if (S.turn && t.hi - t.lo < .13) return camSay('see', t.p.name, 'Turn your head a little left or right / सिर थोड़ा घुमाएँ');
+  const hm2 = new Date(now).toTimeString().slice(0, 5);
+  FC.cool[t.p.id] = { t: now, hm: hm2 }; FC.tr = null; FC.hold = now + 2200;
+  beep(true); camSay('ok', '✓ ' + t.p.name, 'Attendance taken ' + hm2 + ' / हाज़िरी लग गई');
+  queuePunch(t.p, t.sum.map(x => Math.round(x / t.n)), now);
+}
+
+/* ---------- sending: every punch is first kept on the phone, then sent. No internet = sent later by itself ---------- */
+let Q = [], QLOG = [], QBUSY = false;
+try { Q = JSON.parse(localStorage.getItem('face_att_queue') || '[]'); QLOG = Q.map(x => ({ c: x.c, name: x.name, hm: new Date(x.t).toTimeString().slice(0, 5), st: 'wait' })); } catch (e) { Q = []; }
+function saveQ() { try { localStorage.setItem('face_att_queue', JSON.stringify(Q)); } catch (e) {} }
+async function queuePunch(p, d, t) {
+  const it = { c: t.toString(36) + '-' + Math.random().toString(36).slice(2, 10), id: p.id, name: p.name, d: d, t: t, s: $('fcSite').value || '', g: null };
+  QLOG.unshift({ c: it.c, name: p.name, hm: new Date(t).toTimeString().slice(0, 5), st: 'send' }); QLOG = QLOG.slice(0, 60); renderQ();
+  if (FC.data.settings.needSite) it.g = await getPos().catch(() => null);
+  Q.push(it); saveQ(); flushQ();
+}
+async function flushQ() {
+  if (QBUSY || !Q.length || !T || !isMgr()) return; QBUSY = true;
+  try {
+    while (Q.length && T) {
+      const it = Q[0], log = QLOG.find(x => x.c === it.c) || {}, g = it.g || {}; log.st = 'send'; renderQ();
+      try {
+        const r = await call('facePunch', T, { d: it.d, site: it.s, age: Date.now() - it.t, cid: it.c, lat: g.lat, lng: g.lng, acc: g.acc });
+        if (r.status === 'NO_MATCH') { log.st = 'bad'; log.msg = 'Server could not confirm this face. Try again.'; delete FC.cool[it.id]; beep(false); }
+        else { log.name = r.name; log.hm = r.time; log.st = r.status === 'COOLDOWN' ? 'dup' : 'ok'; log.type = r.type; log.late = r.late; }
+      } catch (e) {
+        if (!T || /No internet|Logged out|Lock|timed? ?out|Service|server error|try again later/i.test(e.message)) { log.st = 'wait'; renderQ(); break; }   // keep it, try later
+        log.st = 'bad'; log.msg = e.message; delete FC.cool[it.id]; beep(false); toast(it.name + ': ' + e.message, 7000);
+      }
+      Q.shift(); saveQ(); renderQ();
+    }
+  } finally { QBUSY = false; }
+}
+setInterval(flushQ, 15000); window.addEventListener('online', flushQ);
+function renderQ() {
+  $('fcQ').textContent = Q.length > 1 ? Q.length + ' punches waiting to be sent. Keep the app open.' : '';
+  $('fcList').innerHTML = QLOG.map(x => `<div class="it"><b>${esc(x.hm)}</b> · ${esc(x.name)} ${x.st === 'ok' ? (x.type ? `<span class="pill ${x.type === 'IN' ? 'green' : 'red'}">${esc(x.type)}</span>` : '<span class="pill green">Saved</span>') + (x.late ? ' <span class="pill yellow">' + esc(x.late) + '</span>' : '') : x.st === 'dup' ? '<span class="pill blue">Already punched</span>' : x.st === 'wait' ? '<span class="pill yellow">⏳ Waiting for internet</span>' : x.st === 'bad' ? '<span class="pill red">Not saved</span><div class="muted">' + esc(x.msg) + '</div>' : '<span class="muted">Saving…</span>'}</div>`).join('') || '<span class="muted">No punches yet</span>';
+}
+function getPos() {   // only if FaceNeedSite = YES in the Settings tab
+  return new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('GPS not supported')); navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 120000 }); });
+}
+
+/* ---------- register a face ---------- */
+const REG = [['c', 'Look straight / सीधे देखें'], ['c', 'Look straight / सीधे देखें'], ['c', 'Good, stay like this / ऐसे ही रहें'], ['t', 'Turn your head a little to one side / सिर थोड़ा एक तरफ़ घुमाएँ'], ['o', 'Now a little to the other side / अब दूसरी तरफ़']];
+function regStart() {
+  if (!FC.data) return toast('Wait, the camera is still starting');
+  const v = $('fcEmp').value.trim(); if (!v) return toast('Pick the employee first');
+  const id = v.split(' · ')[0].trim().toUpperCase(), byName = FC.data.people.filter(x => x.name.trim().toLowerCase() === v.toLowerCase());
+  const p = FC.data.people.find(x => x.id === id) || (byName.length === 1 ? byName[0] : null);
+  if (!p) return toast('Employee not found. Pick from the list.');
+  let rep = false;
+  if (p.s.length) { if (!FC.data.admin) return toast('Already registered. Only the admin can change a face.', 5000); if (!confirm(p.name + ' already has a face. Replace it with a new one?')) return; rep = true; }
+  regBegin(p, rep); if (!FC.stream) camStart().then(() => regBegin(p, rep)); $('cam').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function regBegin(p, rep) { FC.hold = 0; FC.reg = { p: p, rep: !!rep, got: [], yaw: [], at: 0 }; }
+async function regFrame(f) {
+  const r = FC.reg, now = Date.now();
+  if (!r) return camSay('', 'Pick an employee and tap Start / कर्मचारी चुनकर शुरू करें');
+  const i = r.got.length, step = REG[i], head = r.p.name + ' · ' + (i + 1) + '/' + REG.length;
+  if (!f.n) return camSay('', head, 'Look at the camera / कैमरे में देखें');
+  if (f.n > 1) return camSay('bad', head, 'Only one person in front of the camera / सिर्फ़ एक व्यक्ति');
+  if (f.far) return camSay('see', head, 'Come closer / पास आएँ');
+  if (f.lum < 55) return camSay('bad', head, 'Too dark, come into the light / रोशनी में आएँ');
+  camSay('see', head, step[1]);
+  if (now - r.at < 450) return;
+  const base = i >= 3 ? (r.yaw[0] + r.yaw[1] + r.yaw[2]) / 3 : 0, dy = f.yaw - base;
+  if (step[0] === 'c' && Math.abs(f.yaw) > .12) return;
+  const easy = now - r.at > 12000;   // stuck on a turn step for 12 seconds → accept a normal picture
+  if (step[0] === 't' && !easy && (Math.abs(dy) < .07 || Math.abs(dy) > .32)) return;
+  if (step[0] === 'o' && !easy && (Math.abs(dy) < .07 || Math.abs(dy) > .32 || dy * (r.yaw[3] - base) > 0)) return;
+  if (i && sDist(r.got[0], f.d) > (i >= 3 ? .6 : .55)) { r.miss = (r.miss || 0) + 1; if (r.miss > 8) { beep(false); regBegin(r.p, r.rep); FC.hold = now + 1800; camSay('bad', r.p.name, 'Face changed or not clear. Starting again / फिर से शुरू'); } return; }
+  r.got.push(f.d.map(Math.round)); r.yaw.push(f.yaw); r.at = now; r.miss = 0; beep(true);
+  if (r.got.length < REG.length) return;
+  FC.reg = null; camSay('inf', 'Saving… / सेव हो रहा है…', r.p.name);
+  try {
+    const x = await call('faceSave', T, r.p.id, r.got, r.rep);
+    r.p.s = r.got; r.p.at = x.at; $('fcEmp').value = ''; regList(); camSay('ok', '✓ ' + r.p.name, 'Face saved / चेहरा सेव हुआ'); toast('✓ ' + x.msg);
+  } catch (e) { beep(false); camSay('bad', r.p.name, e.message); toast(e.message, 8000); }
+  FC.hold = Date.now() + 3000;
+}
+function regTab(t) { FC.ptab = t; ['no', 'yes'].forEach(x => $('fcp-' + x).classList.toggle('o', x !== t)); regList(); }
+function regList() {
+  if (!FC.data) return;
+  const P = FC.data.people, yes = P.filter(p => p.s.length), q = $('fcFind').value.toLowerCase();
+  $('fcCount').textContent = 'Registered faces: ' + yes.length + ' of ' + P.length;
+  $('fcPList').innerHTML = (FC.ptab === 'yes' ? yes : P.filter(p => !p.s.length)).filter(p => !q || (p.id + ' ' + p.name + ' ' + p.dept).toLowerCase().includes(q))
+    .map(p => `<div class="it" style="display:flex;align-items:center;gap:8px"><div class="pick" style="flex:1" data-id="${esc(p.id)}" onclick="regPick(this.dataset.id)"><b>${esc(p.name)}</b><div class="muted">${esc(p.id)} · ${esc(p.dept)}${p.at ? ' · ' + esc(p.at.slice(0, 10)) : ''}</div></div>${p.s.length ? (FC.data.admin ? `<button class="o" style="padding:6px 10px" data-id="${esc(p.id)}" onclick="regDel(this.dataset.id)">🗑</button>` : '') : `<button class="g" style="padding:8px 12px" data-id="${esc(p.id)}" onclick="regPick(this.dataset.id)">Start</button>`}</div>`).join('') || '<span class="muted">No one here</span>';
+}
+function regPick(id) { const p = FC.data.people.find(x => x.id === id); $('fcEmp').value = p.id + ' · ' + p.name; regStart(); }
+async function regDel(id) {
+  const p = FC.data.people.find(x => x.id === id); if (!confirm('Delete the saved face of ' + p.name + '? This cannot be undone.')) return;
+  toast(await run(call('faceDelete', T, id))); p.s = []; p.at = ''; regList();
+}
+
+/* ---------- dashboards ---------- */
+async function loadDash() {
+  const ym = $('dMonth').value || B.today.slice(0, 7);
+  let c = null; try { c = JSON.parse(localStorage.getItem('face_att_dash') || 'null'); } catch (e) {}
+  if (c && c.tok === T && c.ym === ym) {
+    paintDash(c.d); $('dUpd').textContent = '⟳ updating…';
+    call('dashboard', T, ym).then(d => { try { localStorage.setItem('face_att_dash', JSON.stringify({ tok: T, ym: ym, d: d })); } catch (e) {} paintDash(d); }).catch(() => { $('dUpd').textContent = ''; });
+    return;
+  }
+  const d = await run(call('dashboard', T, ym));
+  try { localStorage.setItem('face_att_dash', JSON.stringify({ tok: T, ym: ym, d: d })); } catch (e) {}
+  paintDash(d);
+}
+let MELIVE = null;
+async function loadMeLive() {
+  if (!T || !B || $('t-home').classList.contains('hide')) return;
+  try {
+    const r = await call('liveEmployee', T, '', $('dMonth').value || B.today.slice(0, 7));
+    $('meLiveC').classList.remove('hide');
+    const td = r.today;
+    $('meLiveInfo').innerHTML = (td ? 'Today: <b>' + esc(td.AttendanceStatus) + '</b>' + (td.Punches ? ' · ' + esc(td.Punches) + ' · ' + td.TotalHours + ' h' : '') : '') + ' · Updated ' + r.generated + ' (refreshes every 30 s)';
+    $('meLiveT').innerHTML = '<thead><tr><th>Date</th><th>Day</th><th>First In</th><th>Last Out</th><th>Hours</th><th>Status</th><th>Punches</th></tr></thead><tbody>' +
+      r.days.map(d => `<tr style="cursor:default;background:${LVC[d.AttendanceStatus] || (/^Weekly Off/.test(d.AttendanceStatus) ? '#e0e0e0' : '')}"><td>${d.Date.split('-').reverse().join('-')}</td><td>${d.Day}</td><td>${esc(d.FirstIn || '-')}</td><td>${esc(d.LastOut || '-')}</td><td>${d.TotalHours || 0}</td><td>${esc(d.AttendanceStatus)}</td><td style="font-size:11px">${esc(d.Punches)}</td></tr>`).join('') + '</tbody>';
+  } catch (e) {}
+}
+setInterval(() => { if (B && !['manager', 'admin'].includes(B.me.Role) && !document.hidden) loadMeLive(); }, 30000);
+function paintDash(d) {
+  if (!['manager', 'admin'].includes(d.role)) loadMeLive(); else $('meLiveC').classList.add('hide');
+  $('dUpd').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const k = d.today, role = d.role, mgr = role === 'admin' || role === 'manager';
+  $('dTitle').textContent = role === 'admin' ? '🏢 Admin dashboard (company)' : role === 'manager' ? '👥 Manager dashboard (my team)' : '👤 My dashboard';
+  const tile = (n, l, c, click) => `<div class="kpi ${c || ''}" ${click ? 'onclick="' + click + '" style="cursor:pointer"' : ''}><b>${n}</b><span>${l}</span></div>`;
+  if (mgr) {
+    $('dKpi').innerHTML = tile(k.total, 'Staff') + tile(k.inside, 'Inside now', 'g') + tile(k.present, 'Came today', 'g') + tile(k.notIn, 'Not in yet', 'r') +
+      tile(k.leave, 'On leave/WFH', 'b') + tile(k.late, 'Late today', 'y') + tile(d.missing.length, 'Missing punches', 'o') + tile(d.pending, 'Approvals pending', 'y', "tab('team')");
+    const adm = role === 'admin';
+    $('dActions').innerHTML = (adm ? `<div class="prBtns" style="margin:0 0 8px">
+        <button class="prB" style="background:#2e7d32" onclick="tab('team');mTab('lv')">🟢 Live Attendance</button>
+        <button class="prB" style="background:#1f3a5f" onclick="goPayroll('Show All')">📊 Payroll Dashboard</button>
+        <button class="prB" style="background:#1565c0" onclick="goPayroll('ESIC-PF / Permanent')">🔵 ESIC-PF List</button>
+        <button class="prB" style="background:#6a1b9a" onclick="goPayroll('Missing Punch')">⚠ Missing Punch List</button>
+        <button class="prB" style="background:#c62828" onclick="goPayroll('Zero Attendance')">Zero Attendance</button>
+        <button class="prB" style="background:#2e7d32" onclick="goPayroll('Non-Zero Attendance')">Non-Zero Attendance</button>
+        <button class="prB" style="background:#0d47a1" onclick="goPayroll('Show All','esic')">⬇ ESIC-PF Excel</button>
+        <button class="prB" style="background:#00838f" onclick="goPayroll('Show All','dashboard')">⬇ Dashboard Excel</button>
+        <button class="prB" style="background:#16304f" onclick="goPayroll('Show All',null,true)">📅 Punch In / Out Sheet</button>
+        <button class="prB" style="background:#ef6c00" onclick="goPayroll('Show All','month')">⬇ Punch In / Out Excel</button>
+      </div>` : '') +
+      `<div class="row" style="margin-bottom:8px"><button class="g huge" onclick="tab('face')">📷 Face attendance camera</button><button class="o huge" onclick="tab('face');fcMode('reg')">➕ Register face</button></div><div class="row"><button onclick="tab('team')">✅ Approvals (${d.pending})</button><button class="o" onclick="tab('team');mTab('tm')">👥 Team today</button>${adm ? `<button class="o" onclick="exportPrompt()">⬇ Daily Punch Report</button>` : ''}</div>`;
+  } else {
+    const r = d.rows[0] || {};
+    const tp = B.todayPunches || [], st = tp.length % 2 ? 'Inside' : tp.length ? 'Outside' : 'Not in';
+    $('dKpi').innerHTML = tile(st, 'Today', tp.length % 2 ? 'g' : '') + tile(r.hours || '00:00', 'Hours this month', 'g') + tile(r.full || 0, 'Present (full duty)', 'g', "tab('cal')") + tile(r.short || 0, 'Short Duty', 'o', "tab('cal')") +
+      tile(r.purple || 0, 'Missing punches', 'p', "tab('cal')") + tile(r.red || 0, 'Absent', 'r', "tab('cal')") + tile(r.blue || 0, 'Leave/WFH', 'b') + tile((r.attPct || 0) + '%', 'Attendance');
+    $('dActions').innerHTML = `<div class="row"><button class="g" onclick="tab('cal')">📅 My calendar</button><button class="o" onclick="tab('req')">📝 Leave / request</button></div>`;
+  }
+  const past = d.trend.filter(x => x.date <= B.today), max = Math.max(1, ...past.map(x => x.present + x.absent));
+  $('dTrend').innerHTML = past.map(x => `<div class="bar" title="${x.date}: ${x.present} present, ${x.absent} absent"><div class="bA" style="height:${x.absent / max * 100}%"></div><div class="bP" style="height:${x.present / max * 100}%"></div><span>${+x.date.slice(8)}</span></div>`).join('');
+  $('dTrendC').classList.toggle('hide', !mgr);
+  $('dLiveC').classList.toggle('hide', !mgr);
+  $('dLive').innerHTML = (d.live || []).map(x => `<div class="lv" onclick="calEmp='${esc(x.EmpID)}';tab('cal')"><div><b>${esc(x.Name)}</b> ${x.inside ? '<span class="pill green">Inside</span>' : ''}</div><div><span class="pill ${x.color || 'grey'}">${esc(x.status)}</span></div><div class="muted">${esc(x.times || 'No punches')}</div></div>`).join('') || '<span class="muted">No staff</span>';
+  $('dMiss').innerHTML = d.missing.length ? d.missing.map(x => `<div class="it"><b>${esc(x.Name)}</b> · ${esc(x.date)} ${mgr ? '' : `<button class="y" style="padding:6px 10px;font-size:13px" onclick="fixMissing('${esc(x.date)}')">Fix</button>`}</div>`).join('') : '<span class="muted">None 👍</span>';
+  $('dTableT').textContent = mgr ? 'Monthly summary: tap a name for their calendar' : 'This month';
+  $('dTable').innerHTML = '<tr><th>Name</th><th>Present</th><th>Full</th><th>Short Duty</th><th>&lt;5 hrs</th><th>Hours</th><th>Missing</th><th>Absent</th><th>Leave</th><th>Att %</th></tr>' +
+    d.rows.map(r => `<tr onclick="calEmp='${esc(r.EmpID)}';tab('cal')" style="cursor:pointer"><td><b>${esc(r.Name)}</b></td><td>${r.present || 0}</td><td>${r.full || 0}</td><td>${r.short ? '<span class="pill orange">' + r.short + '</span>' : 0}</td><td>${r.half || 0}</td><td>${esc(r.hours)}</td><td>${r.purple ? '<span class="pill purple">' + r.purple + '</span>' : 0}</td><td>${r.red ? '<span class="pill red">' + r.red + '</span>' : 0}</td><td>${r.blue}</td><td>${r.attPct}%</td></tr>`).join('');
+}
+
+/* ---------- calendar ---------- */
+function calMove(n) { const [y, m] = calYM.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); calYM = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); loadCal(); }
+async function loadCal() {
+  const r = await run(call('monthView', T, calEmp, calYM));
+  const [y, m] = calYM.split('-').map(Number);
+  $('calTitle').textContent = new Date(y, m - 1, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
+  $('calWho').innerHTML = esc(r.emp.Name) + (calEmp ? ' · <a href="#" onclick="calEmp=null;loadCal();return false">back to mine</a>' : '');
+  let h = ['S','M','T','W','T','F','S'].map(x => `<div class="h">${x}</div>`).join('');
+  for (let i = 0; i < r.firstDow; i++) h += '<div></div>';
+  window._days = r.days;
+  r.days.forEach((d, i) => h += `<div class="d ${d.color} ${d.date === B.today ? 'today' : ''}" onclick="showDay(${i})">${+d.date.slice(8)}</div>`);
+  $('cal').innerHTML = h;
+  const s = r.summary; $('calSum').textContent = `Present ${s.green} · Short Duty ${s.orange} · Absent ${s.red} · Missing punch ${s.purple} · Leave/WFH ${s.blue} · Off ${s.grey} · Total ${r.totalHours} hrs`;
+  $('dayCard').classList.add('hide');
+}
+function showDay(i) {
+  const d = window._days[i];
+  $('dayCard').classList.remove('hide');
+  $('dayCard').innerHTML = `<h3>${new Date(d.date + 'T12:00').toDateString()}</h3>${d.status ? '<span class="pill ' + d.color + '">' + esc(d.status) + '</span>' : ''} ${d.note ? '<span class="pill blue">' + esc(d.note) + '</span>' : ''}<div class="list" style="margin-top:8px">${d.punches.length ? d.punches.map(p => `<div class="it"><b>${esc(p.Time)}</b> · <span class="pill ${p.Type === 'IN' ? 'green' : 'red'}">${p.Type}</span> ${p.Flag ? '<span class="muted">' + esc(p.Flag) + '</span>' : ''} <span class="muted">${esc(p.Site || '')}</span> ${p.MarkedBy ? '<span class="muted">(by ' + esc(p.MarkedBy) + ')</span>' : ''}</div>`).join('') + `<div class="it"><b>Worked: ${esc(d.worked)}</b> · ${d.count} punches</div>` : '<span class="muted">No punches</span>'}</div>${d.color === 'purple' && !calEmp ? `<button class="full y" onclick="fixMissing('${esc(d.date)}')">Fix missing punch</button>` : ''}`;
+}
+
+/* ---------- requests ---------- */
+function reqForm() {
+  const t = $('rType').value, gp = t === 'Gate Pass', mp = t === 'Missed Punch', single = gp || mp || t === 'Half Day Leave';
+  $('toWrap').classList.toggle('hide', single);
+  $('timeWrap').classList.toggle('hide', !(gp || mp));
+  $('lFrom').textContent = single ? 'Date' : 'From date';
+  $('lt1').textContent = mp ? 'Missed punch time' : 'Out time'; $('lt2').textContent = mp ? '2nd missed time (optional)' : 'Back time';
+}
+async function sendReq() {
+  const t = $('rType').value, single = ['Gate Pass', 'Missed Punch', 'Half Day Leave'].includes(t);
+  const r = await run(call('submitRequest', T, { Type: t, FromDate: $('rFrom').value, ToDate: single ? $('rFrom').value : $('rTo').value, FromTime: $('rT1').value, ToTime: $('rT2').value, Reason: $('rReason').value }));
+  toast('Request saved ✓ Opening WhatsApp…'); $('rReason').value = '';
+  openWA(r.wa); loadMyReq();
+}
+async function loadMyReq() {
+  const l = await run(call('myRequests', T));
+  $('myReq').innerHTML = l.length ? l.map(r => `<div class="it"><b>${esc(r.Type)}</b> · ${esc(r.FromDate)}${r.ToDate && r.ToDate !== r.FromDate ? ' → ' + esc(r.ToDate) : ''} ${r.FromTime ? esc(r.FromTime) + (r.ToTime ? '–' + esc(r.ToTime) : '') : ''}<br><span class="pill ${r.Status === 'Approved' ? 'green' : r.Status === 'Rejected' ? 'red' : 'yellow'}">${esc(r.Status)}</span> <span class="muted">${esc(r.Reason)}${r.Comment ? ' · ' + esc(r.Comment) : ''}</span></div>`).join('') : '<span class="muted">No requests yet</span>';
+}
+
+/* ---------- manager ---------- */
+async function loadApprovals() {
+  const l = await run(call('pendingApprovals', T));
+  $('pendBadge').textContent = l.length ? ' (' + l.length + ')' : '';
+  $('apList').innerHTML = l.length ? l.map(r => `<div class="it"><b>${esc(r.Name)}</b> · ${esc(r.Type)}<br>${esc(r.FromDate)}${r.ToDate && r.ToDate !== r.FromDate ? ' → ' + esc(r.ToDate) : ''} ${r.FromTime ? esc(r.FromTime) + (r.ToTime ? '–' + esc(r.ToTime) : '') : ''}<div class="muted">${esc(r.Reason)}</div><div class="row" style="margin-top:6px"><button class="g" onclick="act('${esc(r.ReqID)}','Approved')">Approve</button><button class="r" onclick="act('${esc(r.ReqID)}','Rejected')">Reject</button></div></div>`).join('') : '<span class="muted">Nothing pending 🎉</span>';
+}
+async function act(id, st) {
+  const c = st === 'Rejected' ? (prompt('Reason for rejecting (optional)') || '') : '';
+  const r = await run(call('actRequest', T, id, st, c));
+  toast(r.msg); if (confirm('Send WhatsApp update to the employee?')) openWA(r.wa);
+  loadApprovals();
+}
+async function loadTeam() {
+  const l = await run(call('teamToday', T, $('tmDate').value));
+  $('tmSum').textContent = `${l.length} people · ${l.filter(x => x.inside).length} inside now`;
+  $('tmList').innerHTML = l.map(x => `<div class="it" onclick="calEmp='${esc(x.EmpID)}';tab('cal')" style="cursor:pointer"><b>${esc(x.Name)}</b> ${x.status ? '<span class="pill ' + (x.color || 'grey') + '">' + esc(x.status) + '</span>' : ''} ${x.inside ? '<span class="pill green">Inside</span>' : ''}<div class="muted">${esc(x.times || 'No punches')}${x.times ? ' · worked ' + esc(x.worked) : ''}</div></div>`).join('');
+}
+
+/* ---------- admin ---------- */
+async function loadAdmin() {
+  EMPS = await run(call('listEmployees', T));
+  const uniq = k => [...new Set(EMPS.map(e => e[k]).filter(Boolean))].sort();
+  $('depList').innerHTML = uniq('Department').map(x => `<option value="${esc(x)}">`).join(''); $('desList').innerHTML = uniq('Designation').map(x => `<option value="${esc(x)}">`).join('');
+  $('edSel').innerHTML = '<option value="">+ Add new employee</option>' + EMPS.map(e => `<option value="${esc(e.EmpID)}">${esc(e.Name)} (${esc(e.EmpID)})</option>`).join('');
+  call('sitesList', T).then(l => { $('siteList').innerHTML = ['ANY', 'FIELD'].concat(l).map(x => `<option value="${esc(x)}">`).join(''); }).catch(() => {});
+}
+function edLoad() {
+  const e = EMPS.find(x => x.EmpID === $('edSel').value) || { EmpID: '', Name: '', Phone: '', Role: 'employee', ManagerID: '', Site: 'ANY', ShiftStart: '', ShiftEnd: '', WeeklyOff: 'Sun', Active: true };
+  $('edId').value = e.EmpID; $('edId').disabled = !!e.EmpID; $('edName').value = e.Name; $('edPhone').value = e.Phone; $('edRole').value = e.Role;
+  $('edMgr').value = e.ManagerID; $('edSite').value = e.Site; $('edS').value = e.ShiftStart; $('edE').value = e.ShiftEnd; $('edOff').value = e.WeeklyOff; $('edAct').value = e.Active ? '1' : '0';
+
+  $('edST').value = e.SalaryType === 'HOURLY' ? 'HOURLY' : 'MONTHLY'; $('edMS').value = e.MonthlySalary || ''; $('edHR').value = e.HourlyRate || ''; $('edMID').value = e.MachineID || ''; $('edPC').value = e.PayCategory || ''; $('edEP').value = e.ESIC_PF || ''; $('edUAN').value = e.UAN || ''; $('edESI').value = e.ESINo || ''; pcForm(); $('edDep').value = e.Department || ''; $('edDes').value = e.Designation || ''; stForm();
+}
+async function edSave() {
+  const m = await run(call('saveEmployee', T, { EmpID: $('edId').value, Name: $('edName').value, Phone: $('edPhone').value, Role: $('edRole').value, ManagerID: $('edMgr').value, Site: $('edSite').value, ShiftStart: $('edS').value, ShiftEnd: $('edE').value, WeeklyOff: $('edOff').value, Active: $('edAct').value === '1', Pin: $('edPin').value, SalaryType: $('edST').value, MonthlySalary: $('edMS').value, HourlyRate: $('edHR').value, MachineID: $('edMID').value, PayCategory: $('edPC').value, ESIC_PF: $('edEP').value, UAN: $('edUAN').value, ESINo: $('edESI').value, Department: $('edDep').value, Designation: $('edDes').value }));
+  toast(m); loadAdmin();
+}
+async function edReset() { if (!$('edSel').value) return toast('Pick an employee'); if (!confirm('Clear this person\'s password? They will make a new one at next login.')) return; toast(await run(call('resetPassword', T, $('edSel').value)), 5000); }
+async function buildIO() { toast(await run(call('buildInOutApp', T, $('ioFrom').value, $('ioTo').value)), 5000); }
+async function chgPin() { toast(await run(call('changePassword', T, $('op').value, $('np').value))); $('op').value = $('np').value = ''; }
+</script>
+</body>
+</html>
