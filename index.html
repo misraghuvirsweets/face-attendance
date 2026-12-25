@@ -142,6 +142,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 .cam.full{position:fixed;inset:0;z-index:15;max-height:none;border-radius:0;aspect-ratio:auto;height:100%}
 .cam.full .camMsg b{font-size:34px}.cam.full .camMsg span{font-size:20px}
 @media (max-width:699px){.cam:not(.full){aspect-ratio:5/6}.cam:not(.full) .oval{top:35%;width:44%}}
+.lvc{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}.kpi .lvc{color:#1b2430;font-size:21px;line-height:1.45}
 .fcGo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0d1826}
 .pick{cursor:pointer}.pick:hover{background:#f6f8fb}
 </style>
@@ -181,7 +182,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
         <button class="full g" onclick="lgCreate()">Save password & login / सेव करके लॉग इन</button>
       </div>
       <button id="lgBack" class="full o hide" onclick="lgReset()">← Change number / नंबर बदलें</button>
-      <div id="loginErr" class="hide"></div><div class="muted" style="text-align:center;font-size:11px;margin-top:8px">Face Attendance v3</div>
+      <div id="loginErr" class="hide"></div><div class="muted" style="text-align:center;font-size:11px;margin-top:8px">Face Attendance v4</div>
     </div>
     <!-- emergency admin login: only when the page is opened with ?admin=1 -->
     <div class="card hide" id="idLogin" style="max-width:440px;margin:12px auto">
@@ -398,7 +399,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;b
 
 <script>
 /* ====== CONFIG: paste the Web App URL of the NEW Apps Script here (ends with /exec) ====== */
-const API_URL = 'https://script.google.com/macros/s/AKfycbxZf0ud0M8z7kQbvSSqnF6yBLG2zX209S6M_x-TpCqzAUmOQ_-dJ_ll9geCWr-jPzC_/exec';
+const API_URL = 'https://script.google.com/macros/library/d/1b4tufF_tykyZ_wFSjMgsjgzFWNbz_WiA4_G9ayKwBmA6wSIQlHcNfrrZ/2';
 /* ========================================================================== */
 const USE_FETCH = /^https:\/\/script\.google\.com\//.test(API_URL);
 let T = null, B = null, calYM = null, calEmp = null, WK = [], EMPS = [];
@@ -416,7 +417,7 @@ const HI = {
  '💰 My salary this month':'💰 इस महीने मेरा वेतन','Net pay so far':'अब तक का वेतन','Earned':'कमाया','Deductions':'कटौती','Overtime pay':'ओवरटाइम','Short/late hours':'कम/लेट घंटे','View salary slip':'सैलरी स्लिप देखें',
  'Staff':'स्टाफ़','Inside now':'अभी अंदर','Came today':'आज आए','Not in yet':'अभी नहीं आए','On leave/WFH':'छुट्टी/घर से','Late today':'आज लेट','Missing punches':'छूटे पंच','Approvals pending':'मंज़ूरी बाकी',
  'Hours this month':'इस महीने घंटे','Days present':'हाज़िर दिन','Absent':'गैरहाज़िर','Leave/WFH':'छुट्टी/घर से','Attendance':'हाज़िरी','My requests pending':'मेरे आवेदन बाकी',
- 'Inside':'अंदर','Outside':'बाहर','Not in':'नहीं आए','Not punched in yet':'अभी पंच नहीं किया',
+ 'Inside':'अंदर','Worked today':'आज का काम','Outside':'बाहर','Not in':'नहीं आए','Not punched in yet':'अभी पंच नहीं किया',
  '📝 Leave / request':'📝 छुट्टी / आवेदन','👥 Team today':'👥 आज की टीम',
  'Full day':'पूरा दिन','Short/late/half':'कम/लेट/आधा','Missing punch':'छूटा पंच','Leave/WFH/Travel':'छुट्टी/घर/यात्रा','Off':'छुट्टी का दिन',
  'Type':'प्रकार','From date':'तारीख से','To date':'तारीख तक','Date':'तारीख','Out time':'बाहर का समय','Back time':'वापसी का समय','Missed punch time':'छूटे पंच का समय','2nd missed time (optional)':'दूसरा छूटा समय (वैकल्पिक)',
@@ -474,6 +475,10 @@ async function run(p, txt) { busy(true, txt); try { return await p; } catch (e) 
 function openWA(url) { if (url) window.open(url, '_blank'); }
 function deviceLabel() { return (navigator.userAgent.match(/\(([^)]+)\)/) || [, 'phone'])[1].slice(0, 70); }
 function saveToken(t) { T = t; try { localStorage.setItem('face_att_token', t); } catch (e) {} }
+/* live counting: l = { b: finished minutes, s: time of the last IN }. Every second all .lvc on the screen are refreshed */
+function liveTxt(b, s) { const t = Math.max(0, Math.floor((+b) * 60 + Math.max(0, Date.now() - s) / 1000)), p = n => String(n).padStart(2, '0'); return p(Math.floor(t / 3600)) + ':' + p(Math.floor(t / 60) % 60) + ':' + p(t % 60); }
+function liveH(l) { return `<span class="lvc" data-b="${+l.b || 0}" data-s="${+l.s}">${liveTxt(l.b, l.s)}</span>`; }
+setInterval(() => { if (!document.hidden) document.querySelectorAll('.lvc').forEach(x => { if (x.firstChild) x.firstChild.nodeValue = liveTxt(x.dataset.b, +x.dataset.s); }); }, 1000);
 function hm(m) { m = Math.max(0, m | 0); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; }
 
 /* ---------- login ---------- */
@@ -785,7 +790,7 @@ async function prGrid() {
 function gridFilter() { const q = $('gridQ').value.toLowerCase(); document.querySelectorAll('#prGridC tbody tr').forEach(tr => tr.style.display = !q || tr.dataset.q.includes(q) ? '' : 'none'); }
 /* ---------- LIVE dashboard ---------- */
 let LV = null, LVTAB = 'daily', LVTIMER = null;
-const LVC = { 'Present': '#c8e6c9', 'Late': '#ffcc80', 'Half Day': '#ffe0b2', 'Incomplete': '#ce93d8', 'Absent': '#ef9a9a', 'Not in yet': '#eceff1' };
+const LVC = { 'Present': '#c8e6c9', 'Late': '#ffcc80', 'Half Day': '#ffe0b2', 'Inside now': '#b3e5fc', 'Incomplete': '#ce93d8', 'Absent': '#ef9a9a', 'Not in yet': '#eceff1' };
 let LVE = null;   // one employee's month (employee-wise view)
 async function loadLive(silent) {
   try {
@@ -807,11 +812,11 @@ function lvAuto() { lvStop(); if ($('lvAuto').checked) LVTIMER = setInterval(() 
 function lvStop() { if (LVTIMER) { clearInterval(LVTIMER); LVTIMER = null; } const c = $('lvAuto'); if (c && c.checked && LVTIMER === null && !$('m-lv').classList.contains('hide')) {} }
 function lvRows() {
   if (LVE) return { head: ['Date', 'Day', 'FirstIn', 'LastOut', 'TotalHours', 'AttendanceStatus', 'Punches'],
-    rows: LVE.days.filter(d => !($('lvQ').value) || JSON.stringify(d).toLowerCase().includes($('lvQ').value.toLowerCase())).map(d => [d.Date, d.Day, d.FirstIn, d.LastOut, d.TotalHours, d.AttendanceStatus, d.Punches]) };
+    rows: LVE.days.filter(d => !($('lvQ').value) || JSON.stringify(d).toLowerCase().includes($('lvQ').value.toLowerCase())).map(d => [d.Date, d.Day, d.FirstIn, d.LastOut, d.live || d.TotalHours, d.AttendanceStatus, d.Punches]) };
   if (!LV) return { head: [], rows: [] };
   const q = ($('lvQ').value || '').toLowerCase(), m = o => !q || JSON.stringify(o).toLowerCase().includes(q);
   if (LVTAB === 'daily') return { head: ['Date', 'EmpID', 'Machine ID', 'Name', 'Department', 'FirstIn', 'LastOut', 'TotalHours', 'AttendanceStatus', 'Punches'],
-    rows: LV.daily.filter(m).map(d => [d.Date, d.EmpID, d.MachineID, d.Name, d.Department, d.FirstIn, d.LastOut, d.TotalHours, d.AttendanceStatus, d.Punches]) };
+    rows: LV.daily.filter(m).map(d => [d.Date, d.EmpID, d.MachineID, d.Name, d.Department, d.FirstIn, d.LastOut, d.live || d.TotalHours, d.AttendanceStatus, d.Punches]) };
   if (LVTAB === 'logs') return { head: ['Time', 'EmpID', 'Name', 'Source', 'Device / By', 'Note', ''], rows: LV.logs.filter(m).map(l => [l.Time, l.EmpID, l.Name, l.Source, l.By, l.Note, '🗑']) };
   if (LVTAB === 'audit') return { head: ['Timestamp', 'EmpID', 'Name', 'PunchType', 'DeviceID', 'Source', 'Status', 'Note'], rows: LV.audit.filter(m).map(a => [a.Timestamp, a.EmpID, a.Name, a.PunchType, a.DeviceID, a.Source, a.Status, a.Note]) };
   return { head: ['EmpID', 'Machine ID', 'Name', 'Department', 'Designation', 'ShiftStart', 'Status', 'Pay Category', 'ESIC-PF', 'Mobile'],
@@ -824,16 +829,16 @@ function renderLive() {
   $('lvTabs').classList.toggle('hide', !!LVE);
   if (LVE) {
     const k = LVE.kpi, td = LVE.today;
-    $('lvKpi').innerHTML = tile(td ? esc(td.AttendanceStatus) : '—', 'Today' + (td && td.FirstIn ? ' · in ' + td.FirstIn : ''), td && /Present|Late/.test(td.AttendanceStatus) ? 'g' : 'r') +
+    $('lvKpi').innerHTML = tile(td ? (td.live ? liveH(td.live) : esc(td.AttendanceStatus)) : '—', (td && td.live ? 'Inside now' : 'Today') + (td && td.FirstIn ? ' · in ' + td.FirstIn : ''), td && /Present|Late|Inside/.test(td.AttendanceStatus) ? 'g' : 'r') +
       tile(k.present, 'Present', 'g') + tile(k.late, 'Late', 'y') + tile(k.half, 'Half Day', 'o') + tile(k.incomplete, 'Incomplete', 'p') + tile(k.absent, 'Absent', 'r') + tile(k.hours, 'Hours this month', 'b');
     $('lvInfo').innerHTML = '<b>' + esc(LVE.emp.Name) + '</b> (' + esc(LVE.emp.MachineID || LVE.emp.EmpID) + ') · ' + esc(LVE.emp.Department) + ' · ' + esc(LVE.ym) + ' · Updated ' + LVE.generated + ($('lvAuto').checked ? ' · auto-refresh ON' : '');
     const t = lvRows();
     $('lvTable').innerHTML = '<thead><tr>' + t.head.map(h => `<th>${esc(h)}</th>`).join('') + '</tr></thead><tbody>' +
-      (t.rows.map(r => `<tr style="cursor:default;background:${LVC[r[5]] || (/^Weekly Off/.test(r[5]) ? '#e0e0e0' : '')}">` + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') || '<tr><td colspan="7" style="padding:16px">Nothing to show</td></tr>') + '</tbody>';
+      (t.rows.map(r => `<tr style="cursor:default;background:${LVC[r[5]] || (/^Weekly Off/.test(r[5]) ? '#e0e0e0' : '')}">` + r.map(c => `<td>${c && c.s ? liveH(c) : esc(c)}</td>`).join('') + '</tr>').join('') || '<tr><td colspan="7" style="padding:16px">Nothing to show</td></tr>') + '</tbody>';
     return;
   }
   const k = LV.kpi;
-  $('lvKpi').innerHTML = tile(k.total, 'Staff') + tile(k.present, 'Present', 'g') + tile(k.late, 'Late', 'y') + tile(k.half, 'Half Day', 'o') + tile(k.incomplete, 'Incomplete (inside / miss)', 'p') + tile(k.notIn, LV.date === B.today ? 'Not in yet' : 'Absent', 'r');
+  $('lvKpi').innerHTML = tile(k.total, 'Staff') + tile(k.present, 'Present', 'g') + tile(k.late, 'Late', 'y') + tile(k.half, 'Half Day', 'o') + tile(k.inside, 'Inside now', 'b') + tile(k.incomplete, 'Missing punch', 'p') + tile(k.notIn, LV.date === B.today ? 'Not in yet' : 'Absent', 'r');
   $('lvInfo').textContent = 'Updated ' + LV.generated + (LV.face ? ' · 📷 last face punch ' + LV.face.name + ' ' + LV.face.type + ' ' + LV.face.time + ' (' + LV.face.site + ')' : '') + ' · ' + LV.logs.length + ' punches on ' + LV.date + ($('lvAuto').checked ? ' · auto-refresh ON' : '') + ' · Pick a name above for that person\'s month, live';
   $('mpList').innerHTML = LV.employees.map(e => `<option value="${esc(e.EmpID)}">${esc(e.Name)} (${esc(e.MachineID || e.EmpID)})</option>`).join('');
   const t = lvRows();
@@ -842,11 +847,11 @@ function renderLive() {
       const st = LVTAB === 'daily' ? r[8] : '', bg = LVC[st] || '';
       return `<tr style="cursor:default${bg ? ';background:' + bg : ''}">` + r.map((c, j) => LVTAB === 'logs' && j === 6
         ? `<td><button class="r" style="padding:4px 8px;font-size:12px" onclick="delPunch('${esc(r[1])}','${esc(r[0])}','${esc(r[2])}')">🗑</button></td>`
-        : `<td style="${j === 3 && LVTAB === 'daily' || j === 2 && LVTAB !== 'daily' ? 'text-align:left' : ''}">${esc(c)}</td>`).join('') + '</tr>';
+        : `<td style="${j === 3 && LVTAB === 'daily' || j === 2 && LVTAB !== 'daily' ? 'text-align:left' : ''}">${c && c.s ? liveH(c) : esc(c)}</td>`).join('') + '</tr>';
     }).join('') || `<tr><td colspan="${t.head.length}" style="padding:16px">Nothing to show</td></tr>`) + '</tbody>';
 }
 function lvCsv() {
-  const t = lvRows(), cell = v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const t = lvRows(), cell = v => { if (v && v.s) v = liveTxt(v.b, v.s); v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const csv = [t.head.filter(Boolean)].concat(t.rows.map(r => !LVE && LVTAB === 'logs' ? r.slice(0, 6) : r)).map(r => r.map(cell).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
   a.download = LVE ? 'Attendance_' + LVE.emp.Name.replace(/\W+/g, '_') + '_' + LVE.ym + '.csv' : { daily: 'Daily_Attendance', logs: 'Raw_Logs', audit: 'Audit_Log', emp: 'Employee_Master' }[LVTAB] + '_' + (LV ? LV.date : '') + '.csv';
@@ -882,7 +887,7 @@ function fixMissing(d) { tab('req'); $('rType').value = 'Missed Punch'; reqForm(
  *  FACE CAMERA (manager / admin only)
  *  The face is read inside this browser. Only 128 numbers go to the server, never a photo.
  * ===================================================================== */
-const APP_VER = 'v3';   // shown on the login page and under the camera
+const APP_VER = 'v4';   // shown on the login page and under the camera
 const FA = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
 const WASM = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/dist/';
 let FC = { run: 0, mode: 'att', stream: null, data: null, dataAt: 0, lib: null, tr: null, hold: 0, cool: {}, reg: null, ptab: 'no', facing: 'user', wake: null, sound: null };
@@ -1082,7 +1087,7 @@ async function flushQ() {
       try {
         const r = await call('facePunch', T, { d: it.d, site: it.s, age: Date.now() - it.t, cid: it.c, lat: g.lat, lng: g.lng, acc: g.acc });
         if (r.status === 'NO_MATCH') { log.st = 'bad'; log.msg = 'Server could not confirm this face. Try again.'; delete FC.cool[it.id]; beep(false); }
-        else { log.name = r.name; log.hm = r.time; log.st = r.status === 'COOLDOWN' ? 'dup' : 'ok'; log.type = r.type; log.late = r.late; }
+        else { log.name = r.name; log.hm = r.time; log.st = r.status === 'COOLDOWN' ? 'dup' : 'ok'; log.type = r.type; log.late = r.late; log.worked = r.worked; }
       } catch (e) {
         if (!T || /No internet|Logged out|Lock|timed? ?out|Service|server error|try again later/i.test(e.message)) { log.st = 'wait'; renderQ(); break; }   // keep it, try later
         log.st = 'bad'; log.msg = e.message; delete FC.cool[it.id]; beep(false); toast(it.name + ': ' + e.message, 7000);
@@ -1094,7 +1099,7 @@ async function flushQ() {
 setInterval(flushQ, 15000); window.addEventListener('online', flushQ);
 function renderQ() {
   $('fcQ').textContent = Q.length > 1 ? Q.length + ' punches waiting to be sent. Keep the app open.' : '';
-  $('fcList').innerHTML = QLOG.map(x => `<div class="it"><b>${esc(x.hm)}</b> · ${esc(x.name)} ${x.st === 'ok' ? (x.type ? `<span class="pill ${x.type === 'IN' ? 'green' : 'red'}">${esc(x.type)}</span>` : '<span class="pill green">Saved</span>') + (x.late ? ' <span class="pill yellow">' + esc(x.late) + '</span>' : '') : x.st === 'dup' ? '<span class="pill blue">Already punched</span>' : x.st === 'wait' ? '<span class="pill yellow">⏳ Waiting for internet</span>' : x.st === 'bad' ? '<span class="pill red">Not saved</span><div class="muted">' + esc(x.msg) + '</div>' : '<span class="muted">Saving…</span>'}</div>`).join('') || '<span class="muted">No punches yet</span>';
+  $('fcList').innerHTML = QLOG.map(x => `<div class="it"><b>${esc(x.hm)}</b> · ${esc(x.name)} ${x.st === 'ok' ? (x.type ? `<span class="pill ${x.type === 'IN' ? 'green' : 'red'}">${esc(x.type)}</span>` : '<span class="pill green">Saved</span>') + (x.late ? ' <span class="pill yellow">' + esc(x.late) + '</span>' : '') + (x.worked ? ' <span class="muted">worked today ' + esc(x.worked) + '</span>' : '') : x.st === 'dup' ? '<span class="pill blue">Already punched</span>' : x.st === 'wait' ? '<span class="pill yellow">⏳ Waiting for internet</span>' : x.st === 'bad' ? '<span class="pill red">Not saved</span><div class="muted">' + esc(x.msg) + '</div>' : '<span class="muted">Saving…</span>'}</div>`).join('') || '<span class="muted">No punches yet</span>';
 }
 function getPos() {   // only if FaceNeedSite = YES in the Settings tab
   return new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('GPS not supported')); navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy }), rej, { enableHighAccuracy: true, timeout: 20000, maximumAge: 120000 }); });
@@ -1215,6 +1220,8 @@ async function loadDash() {
   try { localStorage.setItem('face_att_dash', JSON.stringify({ tok: T, ym: ym, d: d })); } catch (e) {}
   paintDash(d);
 }
+// the open dashboard reads new punches by itself every minute
+setInterval(() => { if (!B || !T || document.hidden || $('t-home').classList.contains('hide') || $('dMonth').value !== B.today.slice(0, 7)) return; const ym = $('dMonth').value; call('dashboard', T, ym).then(d => { if ($('dMonth').value !== ym) return; try { localStorage.setItem('face_att_dash', JSON.stringify({ tok: T, ym: ym, d: d })); } catch (e) {} paintDash(d); }).catch(() => {}); }, 60000);
 let MELIVE = null;
 async function loadMeLive() {
   if (!T || !B || $('t-home').classList.contains('hide')) return;
@@ -1222,9 +1229,9 @@ async function loadMeLive() {
     const r = await call('liveEmployee', T, '', $('dMonth').value || B.today.slice(0, 7));
     $('meLiveC').classList.remove('hide');
     const td = r.today;
-    $('meLiveInfo').innerHTML = (td ? 'Today: <b>' + esc(td.AttendanceStatus) + '</b>' + (td.Punches ? ' · ' + esc(td.Punches) + ' · ' + td.TotalHours + ' h' : '') : '') + ' · Updated ' + r.generated + ' (refreshes every 30 s)';
+    $('meLiveInfo').innerHTML = (td ? 'Today: <b>' + esc(td.AttendanceStatus) + '</b>' + (td.Punches ? ' · ' + esc(td.Punches) + ' · ' + (td.live ? liveH(td.live) : td.TotalHours + ' h') : '') : '') + ' · Updated ' + r.generated + ' (refreshes every 30 s)';
     $('meLiveT').innerHTML = '<thead><tr><th>Date</th><th>Day</th><th>First In</th><th>Last Out</th><th>Hours</th><th>Status</th><th>Punches</th></tr></thead><tbody>' +
-      r.days.map(d => `<tr style="cursor:default;background:${LVC[d.AttendanceStatus] || (/^Weekly Off/.test(d.AttendanceStatus) ? '#e0e0e0' : '')}"><td>${d.Date.split('-').reverse().join('-')}</td><td>${d.Day}</td><td>${esc(d.FirstIn || '-')}</td><td>${esc(d.LastOut || '-')}</td><td>${d.TotalHours || 0}</td><td>${esc(d.AttendanceStatus)}</td><td style="font-size:11px">${esc(d.Punches)}</td></tr>`).join('') + '</tbody>';
+      r.days.map(d => `<tr style="cursor:default;background:${LVC[d.AttendanceStatus] || (/^Weekly Off/.test(d.AttendanceStatus) ? '#e0e0e0' : '')}"><td>${d.Date.split('-').reverse().join('-')}</td><td>${d.Day}</td><td>${esc(d.FirstIn || '-')}</td><td>${esc(d.LastOut || '-')}</td><td>${d.live ? liveH(d.live) : d.TotalHours || 0}</td><td>${esc(d.AttendanceStatus)}</td><td style="font-size:11px">${esc(d.Punches)}</td></tr>`).join('') + '</tbody>';
   } catch (e) {}
 }
 setInterval(() => { if (B && !['manager', 'admin'].includes(B.me.Role) && !document.hidden) loadMeLive(); }, 30000);
@@ -1253,8 +1260,8 @@ function paintDash(d) {
       `<div class="row" style="margin-bottom:8px"><button class="g huge" onclick="tab('face')">📷 Face attendance camera</button><button class="o huge" onclick="tab('face');fcMode('reg')">➕ Register face</button></div><div class="row"><button onclick="tab('team')">✅ Approvals (${d.pending})</button><button class="o" onclick="tab('team');mTab('tm')">👥 Team today</button>${adm ? `<button class="o" onclick="exportPrompt()">⬇ Daily Punch Report</button>` : ''}</div>`;
   } else {
     const r = d.rows[0] || {};
-    const tp = B.todayPunches || [], st = tp.length % 2 ? 'Inside' : tp.length ? 'Outside' : 'Not in';
-    $('dKpi').innerHTML = tile(st, 'Today', tp.length % 2 ? 'g' : '') + tile(r.hours || '00:00', 'Hours this month', 'g') + tile(r.full || 0, 'Present (full duty)', 'g', "tab('cal')") + tile(r.short || 0, 'Short Duty', 'o', "tab('cal')") +
+    const mn = d.mine || {}, st = mn.live ? liveH(mn.live) : mn.times ? esc(mn.worked) : 'Not in';
+    $('dKpi').innerHTML = tile(st, mn.live ? 'Inside now' : mn.times ? 'Worked today' : 'Today', mn.live ? 'g' : '') + tile(r.live ? liveH({ b: r.mins, s: r.live }) : r.hours || '00:00', 'Hours this month', 'g') + tile(r.full || 0, 'Present (full duty)', 'g', "tab('cal')") + tile(r.short || 0, 'Short Duty', 'o', "tab('cal')") +
       tile(r.purple || 0, 'Missing punches', 'p', "tab('cal')") + tile(r.red || 0, 'Absent', 'r', "tab('cal')") + tile(r.blue || 0, 'Leave/WFH', 'b') + tile((r.attPct || 0) + '%', 'Attendance');
     $('dActions').innerHTML = `<div class="row"><button class="g" onclick="tab('cal')">📅 My calendar</button><button class="o" onclick="tab('req')">📝 Leave / request</button></div>`;
   }
@@ -1262,11 +1269,11 @@ function paintDash(d) {
   $('dTrend').innerHTML = past.map(x => `<div class="bar" title="${x.date}: ${x.present} present, ${x.absent} absent"><div class="bA" style="height:${x.absent / max * 100}%"></div><div class="bP" style="height:${x.present / max * 100}%"></div><span>${+x.date.slice(8)}</span></div>`).join('');
   $('dTrendC').classList.toggle('hide', !mgr);
   $('dLiveC').classList.toggle('hide', !mgr);
-  $('dLive').innerHTML = (d.live || []).map(x => `<div class="lv" onclick="calEmp='${esc(x.EmpID)}';tab('cal')"><div><b>${esc(x.Name)}</b> ${x.inside ? '<span class="pill green">Inside</span>' : ''}</div><div><span class="pill ${x.color || 'grey'}">${esc(x.status)}</span></div><div class="muted">${esc(x.times || 'No punches')}</div></div>`).join('') || '<span class="muted">No staff</span>';
+  $('dLive').innerHTML = (d.live || []).map(x => `<div class="lv" onclick="calEmp='${esc(x.EmpID)}';tab('cal')"><div><b>${esc(x.Name)}</b> </div><div><span class="pill ${x.color || 'grey'}">${esc(x.status)}</span> ${x.live ? '⏱ ' + liveH(x.live) : ''}</div><div class="muted">${esc(x.times || 'No punches')}</div></div>`).join('') || '<span class="muted">No staff</span>';
   $('dMiss').innerHTML = d.missing.length ? d.missing.map(x => `<div class="it"><b>${esc(x.Name)}</b> · ${esc(x.date)} ${mgr ? '' : `<button class="y" style="padding:6px 10px;font-size:13px" onclick="fixMissing('${esc(x.date)}')">Fix</button>`}</div>`).join('') : '<span class="muted">None 👍</span>';
   $('dTableT').textContent = mgr ? 'Monthly summary: tap a name for their calendar' : 'This month';
   $('dTable').innerHTML = '<tr><th>Name</th><th>Present</th><th>Full</th><th>Short Duty</th><th>&lt;5 hrs</th><th>Hours</th><th>Missing</th><th>Absent</th><th>Leave</th><th>Att %</th></tr>' +
-    d.rows.map(r => `<tr onclick="calEmp='${esc(r.EmpID)}';tab('cal')" style="cursor:pointer"><td><b>${esc(r.Name)}</b></td><td>${r.present || 0}</td><td>${r.full || 0}</td><td>${r.short ? '<span class="pill orange">' + r.short + '</span>' : 0}</td><td>${r.half || 0}</td><td>${esc(r.hours)}</td><td>${r.purple ? '<span class="pill purple">' + r.purple + '</span>' : 0}</td><td>${r.red ? '<span class="pill red">' + r.red + '</span>' : 0}</td><td>${r.blue}</td><td>${r.attPct}%</td></tr>`).join('');
+    d.rows.map(r => `<tr onclick="calEmp='${esc(r.EmpID)}';tab('cal')" style="cursor:pointer"><td><b>${esc(r.Name)}</b></td><td>${r.present || 0}</td><td>${r.full || 0}</td><td>${r.short ? '<span class="pill orange">' + r.short + '</span>' : 0}</td><td>${r.half || 0}</td><td>${r.live ? liveH({ b: r.mins, s: r.live }) : esc(r.hours)}</td><td>${r.purple ? '<span class="pill purple">' + r.purple + '</span>' : 0}</td><td>${r.red ? '<span class="pill red">' + r.red + '</span>' : 0}</td><td>${r.blue}</td><td>${r.attPct}%</td></tr>`).join('');
 }
 
 /* ---------- calendar ---------- */
@@ -1281,13 +1288,13 @@ async function loadCal() {
   window._days = r.days;
   r.days.forEach((d, i) => h += `<div class="d ${d.color} ${d.date === B.today ? 'today' : ''}" onclick="showDay(${i})">${+d.date.slice(8)}</div>`);
   $('cal').innerHTML = h;
-  const s = r.summary; $('calSum').textContent = `Present ${s.green} · Short Duty ${s.orange} · Absent ${s.red} · Missing punch ${s.purple} · Leave/WFH ${s.blue} · Off ${s.grey} · Total ${r.totalHours} hrs`;
+  const s = r.summary; const cl = r.days.find(x => x.live), th = r.totalHours.split(':'); $('calSum').innerHTML = `Present ${s.green} · Short Duty ${s.orange} · Absent ${s.red} · Missing punch ${s.purple} · Leave/WFH ${s.blue} · Off ${s.grey} · Total ${cl ? liveH({ b: +th[0] * 60 + +th[1], s: cl.live.s }) : r.totalHours} hrs`;
   $('dayCard').classList.add('hide');
 }
 function showDay(i) {
   const d = window._days[i];
   $('dayCard').classList.remove('hide');
-  $('dayCard').innerHTML = `<h3>${new Date(d.date + 'T12:00').toDateString()}</h3>${d.status ? '<span class="pill ' + d.color + '">' + esc(d.status) + '</span>' : ''} ${d.note ? '<span class="pill blue">' + esc(d.note) + '</span>' : ''}<div class="list" style="margin-top:8px">${d.punches.length ? d.punches.map(p => `<div class="it"><b>${esc(p.Time)}</b> · <span class="pill ${p.Type === 'IN' ? 'green' : 'red'}">${p.Type}</span> ${p.Flag ? '<span class="muted">' + esc(p.Flag) + '</span>' : ''} <span class="muted">${esc(p.Site || '')}</span> ${p.MarkedBy ? '<span class="muted">(by ' + esc(p.MarkedBy) + ')</span>' : ''}</div>`).join('') + `<div class="it"><b>Worked: ${esc(d.worked)}</b> · ${d.count} punches</div>` : '<span class="muted">No punches</span>'}</div>${d.color === 'purple' && !calEmp ? `<button class="full y" onclick="fixMissing('${esc(d.date)}')">Fix missing punch</button>` : ''}`;
+  $('dayCard').innerHTML = `<h3>${new Date(d.date + 'T12:00').toDateString()}</h3>${d.status ? '<span class="pill ' + d.color + '">' + esc(d.status) + '</span>' : ''} ${d.live ? '⏱ ' + liveH(d.live) : ''} ${d.note ? '<span class="pill blue">' + esc(d.note) + '</span>' : ''}<div class="list" style="margin-top:8px">${d.punches.length ? d.punches.map(p => `<div class="it"><b>${esc(p.Time)}</b> · <span class="pill ${p.Type === 'IN' ? 'green' : 'red'}">${p.Type}</span> ${p.Flag ? '<span class="muted">' + esc(p.Flag) + '</span>' : ''} <span class="muted">${esc(p.Site || '')}</span> ${p.MarkedBy ? '<span class="muted">(by ' + esc(p.MarkedBy) + ')</span>' : ''}</div>`).join('') + `<div class="it"><b>Worked: ${d.live ? liveH(d.live) : esc(d.worked)}</b> · ${d.count} punches</div>` : '<span class="muted">No punches</span>'}</div>${d.color === 'purple' && !calEmp ? `<button class="full y" onclick="fixMissing('${esc(d.date)}')">Fix missing punch</button>` : ''}`;
 }
 
 /* ---------- requests ---------- */
@@ -1324,7 +1331,7 @@ async function act(id, st) {
 async function loadTeam() {
   const l = await run(call('teamToday', T, $('tmDate').value));
   $('tmSum').textContent = `${l.length} people · ${l.filter(x => x.inside).length} inside now`;
-  $('tmList').innerHTML = l.map(x => `<div class="it" onclick="calEmp='${esc(x.EmpID)}';tab('cal')" style="cursor:pointer"><b>${esc(x.Name)}</b> ${x.status ? '<span class="pill ' + (x.color || 'grey') + '">' + esc(x.status) + '</span>' : ''} ${x.inside ? '<span class="pill green">Inside</span>' : ''}<div class="muted">${esc(x.times || 'No punches')}${x.times ? ' · worked ' + esc(x.worked) : ''}</div></div>`).join('');
+  $('tmList').innerHTML = l.map(x => `<div class="it" onclick="calEmp='${esc(x.EmpID)}';tab('cal')" style="cursor:pointer"><b>${esc(x.Name)}</b> ${x.status ? '<span class="pill ' + (x.color || 'grey') + '">' + esc(x.status) + '</span>' : ''} <div class="muted">${esc(x.times || 'No punches')}${x.times ? ' · worked ' + (x.live ? liveH(x.live) : esc(x.worked)) : ''}</div></div>`).join('');
 }
 
 /* ---------- admin ---------- */
