@@ -1,5 +1,5 @@
 // Service worker: makes the app installable, opens fast, and keeps the face program on the phone. Attendance data always comes live from Google.
-const C = 'face-att-v3', M = 'face-models-1.7.15', LIB = ['https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/', 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/'];
+const C = 'face-att-v4', M = 'face-models-1.7.15', LIB = ['https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/', 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.22.0/'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon-192.png']))); self.skipWaiting(); });
 // delete only OUR old versions: other apps on the same github.io address have their own caches
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => (x.startsWith('face-att-') && x !== C) || (x.startsWith('face-models-') && x !== M)).map(x => caches.delete(x))))); self.clients.claim(); });
